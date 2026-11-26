@@ -1,0 +1,18 @@
+{
+  "name": "AN Showroom — TV & Home Appliances",
+  "short_name": "AN Showroom",
+  "description": "Browse TVs and Home Appliances with live showroom prices and book your in-store demo or callback. Zero online payment.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/images/an-app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
