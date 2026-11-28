@@ -1,18 +1,28 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import {
   ArrowLeft,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Edit3,
   ImagePlus,
+  Images,
   KeyRound,
+  Link2,
   LogOut,
   Package,
   Plus,
   Save,
   Settings,
+  Star,
   Trash2,
+  Tv,
+  UploadCloud,
   Users,
+  Video,
+  Wind,
+  X,
 } from 'lucide-react';
 import type {
   AdminDashboardResponse,
@@ -34,11 +44,16 @@ import {
   updateAdminConfig,
   updateAdminProduct,
   updateSupabasePassword,
-  uploadProductImage,
+  uploadProductMedia,
   verifyAdmin,
 } from '../lib/api';
 import { getBackendMode } from '../lib/supabase';
-import { formatDateTime, formatINR } from '../lib/format';
+import {
+  formatDateTime,
+  formatINR,
+  getProductImages,
+  parseProductVideo,
+} from '../lib/format';
 
 interface AdminPortalProps {
   onExit: () => void;
@@ -56,11 +71,8 @@ const STATUS_BADGES: Record<BookingStatus, string> = {
 };
 
 const CATEGORIES: Array<{ id: Exclude<CategoryId, 'all'>; label: string }> = [
-  { id: 'tv', label: 'Smart TVs' },
-  { id: 'refrigerator', label: 'Refrigerators' },
-  { id: 'washing-machine', label: 'Washing Machines' },
-  { id: 'ac', label: 'Air Conditioners' },
-  { id: 'kitchen', label: 'Kitchen & Purifiers' },
+  { id: 'tv', label: 'TV' },
+  { id: 'cooler', label: 'Cooler' },
 ];
 
 interface ProductDraft {
@@ -69,7 +81,8 @@ interface ProductDraft {
   brand: string;
   modelCode: string;
   category: Exclude<CategoryId, 'all'>;
-  imageUrl: string;
+  galleryImages: string[];
+  videoUrl: string;
   mrp: string;
   showroomPrice: string;
   shortDescription: string;
@@ -83,19 +96,81 @@ interface ProductDraft {
   featured: boolean;
 }
 
-function emptyDraft(): ProductDraft {
+const CATEGORY_PRESETS: Record<
+  Exclude<CategoryId, 'all'>,
+  {
+    label: string;
+    formTitle: string;
+    submitLabel: string;
+    namePlaceholder: string;
+    brandPlaceholder: string;
+    modelPlaceholder: string;
+    pricePlaceholder: string;
+    mrpPlaceholder: string;
+    highlightsPlaceholder: string;
+    specsTemplate: string;
+    warrantyDefault: string;
+    defaultImage: string;
+    imagePresets: Array<{ label: string; url: string }>;
+  }
+> = {
+  tv: {
+    label: 'TV',
+    formTitle: 'Add New TV',
+    submitLabel: 'Save TV',
+    namePlaceholder: 'e.g. Samsung 55" QLED 4K Smart TV',
+    brandPlaceholder: 'e.g. Samsung, LG, Sony, TCL',
+    modelPlaceholder: 'e.g. QA55Q60D',
+    pricePlaceholder: '61990',
+    mrpPlaceholder: '89900',
+    highlightsPlaceholder: 'e.g. 55" 4K QLED, 120Hz, Dolby Atmos, Google TV',
+    specsTemplate:
+      'Screen Size: 55 inches\nResolution: 4K Ultra HD (3840 × 2160)\nPanel Type: QLED / LED\nAudio Output: 20W Dolby Audio',
+    warrantyDefault: '2 Years Brand Warranty',
+    defaultImage: '/images/products/tv-qled-55.jpg',
+    imagePresets: [
+      { label: '55" QLED TV', url: '/images/products/tv-qled-55.jpg' },
+      { label: '65" OLED TV', url: '/images/products/tv-oled-65.jpg' },
+      { label: '43" Smart LED', url: '/images/products/tv-led-43.jpg' },
+    ],
+  },
+  cooler: {
+    label: 'Cooler',
+    formTitle: 'Add New Air Cooler',
+    submitLabel: 'Save Cooler',
+    namePlaceholder: 'e.g. Symphony 75L Sumo XL Desert Cooler',
+    brandPlaceholder: 'e.g. Symphony, Bajaj, Crompton, Voltas',
+    modelPlaceholder: 'e.g. SUMO-75XL',
+    pricePlaceholder: '14990',
+    mrpPlaceholder: '19990',
+    highlightsPlaceholder: 'e.g. 75L Tank, Honeycomb Pads, Inverter Compatible, Auto Swing',
+    specsTemplate:
+      'Tank Capacity: 75 Litres\nCooling Media: 3-Side Honeycomb Pads\nRoom Coverage: Up to 400 sq. ft.\nPower Consumption: 190W (Inverter Compatible)',
+    warrantyDefault: '1 Year Brand Warranty',
+    defaultImage: '/images/products/cooler-desert-75l.jpg',
+    imagePresets: [
+      { label: '75L Desert Cooler', url: '/images/products/cooler-desert-75l.jpg' },
+      { label: '45L Tower Cooler', url: '/images/products/cooler-tower-45l.jpg' },
+      { label: '35L Personal Cooler', url: '/images/products/cooler-personal-35l.jpg' },
+    ],
+  },
+};
+
+function emptyDraft(category: Exclude<CategoryId, 'all'> = 'tv'): ProductDraft {
+  const preset = CATEGORY_PRESETS[category];
   return {
     name: '',
     brand: '',
     modelCode: '',
-    category: 'tv',
-    imageUrl: '/images/products/tv-qled-55.jpg',
+    category,
+    galleryImages: [preset.defaultImage],
+    videoUrl: '',
     mrp: '',
     showroomPrice: '',
     shortDescription: '',
     highlightsText: '',
-    specsText: '',
-    warranty: '2 Years Brand Warranty',
+    specsText: preset.specsTemplate,
+    warranty: preset.warrantyDefault,
     badge: '',
     emiStartsAt: '',
     exchangeBonus: '',
@@ -111,7 +186,8 @@ function productToDraft(p: Product): ProductDraft {
     brand: p.brand,
     modelCode: p.modelCode,
     category: p.category,
-    imageUrl: p.imageUrl,
+    galleryImages: getProductImages(p),
+    videoUrl: p.videoUrl || '',
     mrp: String(p.mrp),
     showroomPrice: String(p.showroomPrice),
     shortDescription: p.shortDescription,
@@ -132,6 +208,28 @@ function csvSafeCell(value: unknown): string {
   const str = String(value ?? '');
   const guarded = /^[-+=@\t\r]/.test(str) ? `'${str}` : str;
   return `"${guarded.replace(/"/g, '""')}"`;
+}
+
+function parseBulkImageUrls(raw: string): string[] {
+  const tokens = raw
+    .split(/[\r\n\s;]+/)
+    .map((part) => part.trim())
+    .filter((part) => /^(https?:\/\/|\/)/i.test(part) && part.length > 5);
+  return Array.from(new Set(tokens));
+}
+
+function mergeGalleryImages(
+  current: string[],
+  incoming: string[],
+  isNewProduct: boolean
+): string[] {
+  if (incoming.length === 0) return current;
+  const isOnlyUntouchedDefault =
+    isNewProduct &&
+    current.length === 1 &&
+    Object.values(CATEGORY_PRESETS).some((preset) => preset.defaultImage === current[0]);
+  const base = isOnlyUntouchedDefault ? [] : current;
+  return Array.from(new Set([...base, ...incoming]));
 }
 
 export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
@@ -158,7 +256,16 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
 
   // Product editor state
   const [editingDraft, setEditingDraft] = useState<ProductDraft | null>(null);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [extraImageInput, setExtraImageInput] = useState('');
+  const [showBulkUrlBox, setShowBulkUrlBox] = useState(false);
+  const [bulkUrlsInput, setBulkUrlsInput] = useState('');
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+  const [bulkUploadProgress, setBulkUploadProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const uploadingImage = bulkUploadProgress !== null;
 
   // Settings state
   const [settingsForm, setSettingsForm] = useState({
@@ -178,6 +285,22 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
   function showToast(msg: string) {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
+  }
+
+  function resetBulkMediaUi() {
+    setExtraImageInput('');
+    setBulkUrlsInput('');
+    setShowBulkUrlBox(false);
+    setIsDraggingImages(false);
+  }
+
+  function openAddProductForm(category: Exclude<CategoryId, 'all'>) {
+    setTab('products');
+    resetBulkMediaUi();
+    setEditingDraft(emptyDraft(category));
+    requestAnimationFrame(() => {
+      document.getElementById('staff-product-form')?.scrollIntoView({ behavior: 'smooth' });
+    });
   }
 
   async function loadDashboard(activePin: string) {
@@ -327,19 +450,173 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
     URL.revokeObjectURL(url);
   }
 
-  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+  async function uploadImageFilesInBulk(rawFiles: File[]) {
+    if (!editingDraft || rawFiles.length === 0) return;
+
+    const maxImageBytes = 20 * 1024 * 1024;
+    const validFiles = rawFiles.filter(
+      (f) =>
+        (/^image\//i.test(f.type) || /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(f.name)) &&
+        f.size <= maxImageBytes
+    );
+    const skippedCount = rawFiles.length - validFiles.length;
+
+    if (validFiles.length === 0) {
+      showToast('Select valid image files (PNG, JPG, WEBP, GIF up to 20 MB each).');
+      return;
+    }
+
+    setBulkUploadProgress({ done: 0, total: validFiles.length });
+    const uploadedUrls: Array<string | null> = new Array(validFiles.length).fill(null);
+    let nextIndex = 0;
+    let completed = 0;
+    let failedCount = 0;
+    const workerCount = Math.min(3, validFiles.length);
+
+    async function worker() {
+      while (nextIndex < validFiles.length) {
+        const current = nextIndex++;
+        try {
+          uploadedUrls[current] = await uploadProductMedia(pin, validFiles[current]);
+        } catch {
+          failedCount += 1;
+        } finally {
+          completed += 1;
+          setBulkUploadProgress({ done: completed, total: validFiles.length });
+        }
+      }
+    }
+
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+    const successfulUrls = uploadedUrls.filter((u): u is string => Boolean(u));
+    if (successfulUrls.length > 0) {
+      setEditingDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              galleryImages: mergeGalleryImages(prev.galleryImages, successfulUrls, !prev.id),
+            }
+          : prev
+      );
+    }
+
+    setBulkUploadProgress(null);
+
+    if (successfulUrls.length === 0) {
+      showToast('Bulk image upload failed. Please check file permissions or try again.');
+      return;
+    }
+
+    const notes: string[] = [];
+    if (failedCount > 0) notes.push(`${failedCount} failed`);
+    if (skippedCount > 0) notes.push(`${skippedCount} skipped`);
+    const suffix = notes.length > 0 ? ` (${notes.join(', ')})` : '';
+    showToast(
+      `${successfulUrls.length} bulk photo${successfulUrls.length > 1 ? 's' : ''} added${suffix}.`
+    );
+  }
+
+  async function handleMultiImageUpload(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    await uploadImageFilesInBulk(files);
+  }
+
+  async function handleImageDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setIsDraggingImages(false);
+    const files = Array.from(e.dataTransfer.files || []);
+    await uploadImageFilesInBulk(files);
+  }
+
+  async function handleVideoUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !editingDraft) return;
-    setUploadingImage(true);
-    try {
-      const imageUrl = await uploadProductImage(pin, file);
-      setEditingDraft({ ...editingDraft, imageUrl });
-      showToast('Product photo uploaded.');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Image upload failed.');
-    } finally {
-      setUploadingImage(false);
+    if (file.size > 50 * 1024 * 1024) {
+      showToast('Video file is over 50 MB. Please upload a shorter clip or paste a YouTube link.');
+      e.target.value = '';
+      return;
     }
+    setUploadingVideo(true);
+    try {
+      const videoUrl = await uploadProductMedia(pin, file);
+      setEditingDraft((prev) => (prev ? { ...prev, videoUrl } : prev));
+      showToast('Demo video uploaded.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Video upload failed.');
+    } finally {
+      setUploadingVideo(false);
+      e.target.value = '';
+    }
+  }
+
+  function handleAddImageUrl() {
+    if (!editingDraft) return;
+    const url = extraImageInput.trim();
+    if (!url) return;
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: mergeGalleryImages(editingDraft.galleryImages, [url], !editingDraft.id),
+    });
+    setExtraImageInput('');
+  }
+
+  function handleBulkAddUrls() {
+    if (!editingDraft) return;
+    const urls = parseBulkImageUrls(bulkUrlsInput);
+    if (urls.length === 0) {
+      showToast('Paste valid image URLs starting with https:// or / (one per line).');
+      return;
+    }
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: mergeGalleryImages(editingDraft.galleryImages, urls, !editingDraft.id),
+    });
+    setBulkUrlsInput('');
+    setShowBulkUrlBox(false);
+    showToast(`${urls.length} bulk image URL${urls.length > 1 ? 's' : ''} added.`);
+  }
+
+  function handleMoveImage(index: number, delta: -1 | 1) {
+    if (!editingDraft) return;
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= editingDraft.galleryImages.length) return;
+    const next = [...editingDraft.galleryImages];
+    [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+    setEditingDraft({ ...editingDraft, galleryImages: next });
+  }
+
+  function handleSetMainImage(targetUrl: string) {
+    if (!editingDraft) return;
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: [targetUrl, ...editingDraft.galleryImages.filter((u) => u !== targetUrl)],
+    });
+  }
+
+  function handleRemoveImage(targetUrl: string) {
+    if (!editingDraft) return;
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: editingDraft.galleryImages.filter((u) => u !== targetUrl),
+    });
+  }
+
+  function handleKeepOnlyMainImage() {
+    if (!editingDraft || editingDraft.galleryImages.length <= 1) return;
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: [editingDraft.galleryImages[0]],
+    });
+  }
+
+  function handleClearAllImages() {
+    if (!editingDraft) return;
+    setEditingDraft({
+      ...editingDraft,
+      galleryImages: [],
+    });
   }
 
   async function handleSaveProduct(e: FormEvent) {
@@ -349,6 +626,11 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
     const mrp = Number(editingDraft.mrp || showroomPrice);
     if (!Number.isFinite(showroomPrice) || showroomPrice <= 0) {
       showToast('Enter a valid Showroom Price.');
+      return;
+    }
+    const cleanImages = editingDraft.galleryImages.map((u) => u.trim()).filter(Boolean);
+    if (cleanImages.length === 0) {
+      showToast('Please add at least 1 product image.');
       return;
     }
 
@@ -367,7 +649,9 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
       brand: editingDraft.brand.trim(),
       modelCode: editingDraft.modelCode.trim() || 'SHOWROOM',
       category: editingDraft.category,
-      imageUrl: editingDraft.imageUrl.trim(),
+      imageUrl: cleanImages[0],
+      galleryImages: cleanImages,
+      videoUrl: editingDraft.videoUrl.trim() || undefined,
       mrp: mrp >= showroomPrice ? mrp : showroomPrice,
       showroomPrice,
       shortDescription: editingDraft.shortDescription.trim(),
@@ -570,28 +854,29 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
   return (
     <div className="min-h-screen bg-slate-100 pb-20">
       {toast && (
-        <div className="fixed top-20 right-4 z-50 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border border-slate-700">
+        <div className="fixed top-20 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border border-slate-700 text-center sm:text-left">
           {toast}
         </div>
       )}
 
       <div className="bg-slate-900 text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Storefront</span>
+              <span className="hidden sm:inline">Storefront</span>
+              <span className="sm:hidden">Store</span>
             </button>
-            <div>
-              <h1 className="font-display text-lg font-extrabold">
-                {data?.config.showroomName || 'AN Showroom'} — Management Portal
+            <div className="min-w-0">
+              <h1 className="font-display text-sm sm:text-lg font-extrabold truncate">
+                {data?.config.showroomName || 'AN Showroom'} — Portal
               </h1>
-              <p className="text-xs text-slate-400">
-                Live Bookings, Catalog Pricing & Shop Settings •{' '}
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+                Bookings, Catalog &amp; Settings •{' '}
                 <span className={isSupabase ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
                   {isSupabase ? 'Supabase Cloud' : 'Local Server Mode'}
                 </span>
@@ -602,17 +887,17 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 hover:bg-slate-800 min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-300 cursor-pointer shrink-0"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Lock Portal</span>
+            <span>Lock</span>
           </button>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {[
             { label: 'Total Bookings', value: data?.stats.totalBookings ?? 0, tone: 'text-slate-900' },
             { label: 'New / Pending Calls', value: data?.stats.newBookings ?? 0, tone: 'text-blue-600' },
@@ -623,58 +908,82 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
               tone: 'text-slate-900',
             },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
-              <div className="text-xs font-semibold text-slate-500">{stat.label}</div>
-              <div className={`font-display text-2xl font-extrabold mt-1 tabular-nums ${stat.tone}`}>
+            <div key={stat.label} className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+              <div className="text-[11px] sm:text-xs font-semibold text-slate-500">{stat.label}</div>
+              <div className={`font-display text-xl sm:text-2xl font-extrabold mt-0.5 sm:mt-1 tabular-nums ${stat.tone}`}>
                 {loading && !data ? '—' : stat.value}
               </div>
             </div>
           ))}
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
-          {[
-            { id: 'bookings' as const, label: 'Customer Bookings', icon: Users },
-            { id: 'products' as const, label: 'TV & Appliances Catalog', icon: Package },
-            { id: 'settings' as const, label: 'Showroom Settings', icon: Settings },
-          ].map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
+        {/* Navigation Tabs + Quick Add TV / Add Cooler Actions */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+            {[
+              { id: 'bookings' as const, label: 'Bookings', fullLabel: 'Customer Bookings', icon: Users },
+              { id: 'products' as const, label: 'TV & Coolers', fullLabel: 'TV & Cooler Catalog', icon: Package },
+              { id: 'settings' as const, label: 'Settings', fullLabel: 'Showroom Settings', icon: Settings },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-xl min-h-[42px] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="sm:hidden">{t.label}</span>
+                  <span className="hidden sm:inline">{t.fullLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openAddProductForm('tv')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <Tv className="w-4 h-4" />
+              <span>Add TV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAddProductForm('cooler')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white min-h-[42px] px-3.5 py-2 text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <Wind className="w-4 h-4" />
+              <span>Add Cooler</span>
+            </button>
+          </div>
         </div>
 
         {/* TAB 1: BOOKINGS */}
         {tab === 'bookings' && (
           <div className="rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                 <input
                   type="search"
                   value={bookingSearch}
                   onChange={(e) => setBookingSearch(e.target.value)}
                   placeholder="Search name, phone, booking ref..."
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full sm:w-64 rounded-xl border border-slate-300 px-3 py-2 text-[16px] sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white"
+                  className="w-full sm:w-auto rounded-xl border border-slate-300 px-3 py-2 text-[15px] sm:text-sm bg-white"
                 >
                   <option value="all">All Status</option>
                   <option value="new">New</option>
@@ -815,29 +1124,56 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                     onClick={() => void handleRestoreSamples()}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"
                   >
-                    <span>Load 10 Sample Items</span>
+                    <span>Load Sample TV & Coolers</span>
                   </button>
                 )}
                 <button
                   type="button"
-                  onClick={() => setEditingDraft(emptyDraft())}
+                  onClick={() => openAddProductForm('tv')}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Add TV / Appliance</span>
+                  <Tv className="w-4 h-4" />
+                  <span>Add TV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAddProductForm('cooler')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <Wind className="w-4 h-4" />
+                  <span>Add Cooler</span>
                 </button>
               </div>
             </div>
 
-            {editingDraft && (
+            {editingDraft && (() => {
+              const preset = CATEGORY_PRESETS[editingDraft.category];
+              return (
               <form
+                id="staff-product-form"
                 onSubmit={handleSaveProduct}
                 className="rounded-2xl bg-white border border-blue-200 shadow-md p-5 space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-display font-bold text-slate-900">
-                    {editingDraft.id ? 'Edit Product' : 'Add New Showroom Product'}
-                  </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-white ${
+                        editingDraft.category === 'tv' ? 'bg-blue-600' : 'bg-teal-600'
+                      }`}
+                    >
+                      {editingDraft.category === 'tv' ? (
+                        <Tv className="w-3.5 h-3.5" />
+                      ) : (
+                        <Wind className="w-3.5 h-3.5" />
+                      )}
+                      <span>{preset.label}</span>
+                    </span>
+                    <h3 className="font-display font-bold text-slate-900">
+                      {editingDraft.id ? `Edit ${preset.label}` : preset.formTitle}
+                    </h3>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setEditingDraft(null)}
@@ -850,13 +1186,13 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Product Name *
+                      {preset.label} Name *
                     </label>
                     <input
                       required
                       value={editingDraft.name}
                       onChange={(e) => setEditingDraft({ ...editingDraft, name: e.target.value })}
-                      placeholder='e.g. LG 55" 4K QNED TV'
+                      placeholder={preset.namePlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -869,7 +1205,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                       required
                       value={editingDraft.brand}
                       onChange={(e) => setEditingDraft({ ...editingDraft, brand: e.target.value })}
-                      placeholder="e.g. Samsung, LG, Sony"
+                      placeholder={preset.brandPlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -880,12 +1216,34 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                     </label>
                     <select
                       value={editingDraft.category}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextCat = e.target.value as Exclude<CategoryId, 'all'>;
+                        const nextPreset = CATEGORY_PRESETS[nextCat];
+                        const isUsingOldDefaultImage =
+                          !editingDraft.id &&
+                          editingDraft.galleryImages.length === 1 &&
+                          Object.values(CATEGORY_PRESETS).some(
+                            (p) => p.defaultImage === editingDraft.galleryImages[0]
+                          );
+                        const isUsingOldDefaultSpecs =
+                          !editingDraft.id &&
+                          Object.values(CATEGORY_PRESETS).some(
+                            (p) => p.specsTemplate === editingDraft.specsText
+                          );
                         setEditingDraft({
                           ...editingDraft,
-                          category: e.target.value as Exclude<CategoryId, 'all'>,
-                        })
-                      }
+                          category: nextCat,
+                          galleryImages: isUsingOldDefaultImage
+                            ? [nextPreset.defaultImage]
+                            : editingDraft.galleryImages,
+                          specsText: isUsingOldDefaultSpecs
+                            ? nextPreset.specsTemplate
+                            : editingDraft.specsText,
+                          warranty: !editingDraft.id
+                            ? nextPreset.warrantyDefault
+                            : editingDraft.warranty,
+                        });
+                      }}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                     >
                       {CATEGORIES.map((c) => (
@@ -905,7 +1263,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, modelCode: e.target.value })
                       }
-                      placeholder="e.g. QA55Q60D"
+                      placeholder={preset.modelPlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
                     />
                   </div>
@@ -922,7 +1280,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, showroomPrice: e.target.value })
                       }
-                      placeholder="54990"
+                      placeholder={preset.pricePlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                     />
                   </div>
@@ -936,39 +1294,394 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                       min={100}
                       value={editingDraft.mrp}
                       onChange={(e) => setEditingDraft({ ...editingDraft, mrp: e.target.value })}
-                      placeholder="74990"
+                      placeholder={preset.mrpPlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm tabular-nums"
                     />
                   </div>
                 </div>
 
-                {/* Image Upload or URL */}
-                <div className="grid sm:grid-cols-12 gap-3 items-end">
-                  <div className="sm:col-span-7">
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Product Image URL or Uploaded Path *
-                    </label>
-                    <input
-                      required
-                      value={editingDraft.imageUrl}
-                      onChange={(e) =>
-                        setEditingDraft({ ...editingDraft, imageUrl: e.target.value })
-                      }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
-                    />
+                {/* Bulk Product Images & Studio Presets */}
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <Images className="w-4 h-4 text-blue-600" />
+                        <span>
+                          Product Photos — Add Bulk Images ({editingDraft.galleryImages.length} added) *
+                        </span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Drop or select multiple photos in one batch, or paste bulk image links. Photo #1 is the Main Card Box cover.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-xs transition-colors ${
+                          uploadingImage
+                            ? 'bg-blue-400 text-white cursor-wait'
+                            : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                        }`}
+                      >
+                        <UploadCloud className="w-4 h-4" />
+                        <span>
+                          {bulkUploadProgress
+                            ? `Uploading ${bulkUploadProgress.done}/${bulkUploadProgress.total}...`
+                            : 'Add Bulk Images'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          disabled={uploadingImage}
+                          onChange={handleMultiImageUpload}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowBulkUrlBox((prev) => !prev)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer transition-colors ${
+                          showBulkUrlBox
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                        }`}
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                        <span>Bulk Image URLs</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="sm:col-span-5">
-                    <label className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-blue-400 bg-blue-50 hover:bg-blue-100 text-blue-800 px-3 py-2 text-xs font-bold cursor-pointer">
-                      <ImagePlus className="w-4 h-4" />
-                      <span>{uploadingImage ? 'Uploading...' : 'Upload Photo from Device'}</span>
+
+                  {/* Interactive Bulk Drag & Drop Zone */}
+                  <div
+                    onDragEnter={(e) => {
+                      e.preventDefault();
+                      setIsDraggingImages(true);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!isDraggingImages) setIsDraggingImages(true);
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      setIsDraggingImages(false);
+                    }}
+                    onDrop={(e) => void handleImageDrop(e)}
+                    className={`rounded-xl border-2 border-dashed p-3.5 text-center transition-colors ${
+                      isDraggingImages
+                        ? 'border-blue-600 bg-blue-50'
+                        : 'border-slate-300 bg-white/80 hover:border-blue-400'
+                    }`}
+                  >
+                    {bulkUploadProgress ? (
+                      <div className="space-y-2 max-w-md mx-auto py-1">
+                        <div className="flex items-center justify-between text-xs font-bold text-blue-800">
+                          <span>Uploading Bulk Images...</span>
+                          <span className="tabular-nums">
+                            {bulkUploadProgress.done} / {bulkUploadProgress.total}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-blue-100 overflow-hidden">
+                          <div
+                            className="h-full bg-blue-600 transition-all duration-200"
+                            style={{
+                              width: `${Math.round(
+                                (bulkUploadProgress.done / Math.max(1, bulkUploadProgress.total)) * 100
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-slate-600 cursor-pointer py-1">
+                        <ImagePlus className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span>
+                          <span className="font-bold text-blue-700">Click to select multiple files</span>{' '}
+                          or drag &amp; drop bulk product images here (PNG, JPG, WEBP)
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          onChange={handleMultiImageUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Collapsible Bulk URL Paster */}
+                  {showBulkUrlBox && (() => {
+                    const detectedBulkUrls = parseBulkImageUrls(bulkUrlsInput);
+                    return (
+                      <div className="rounded-xl bg-white border border-blue-200 p-3 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-800">
+                            Paste Multiple Image URLs (one per line)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowBulkUrlBox(false)}
+                            className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 cursor-pointer"
+                          >
+                            Close
+                          </button>
+                        </div>
+                        <textarea
+                          rows={3}
+                          value={bulkUrlsInput}
+                          onChange={(e) => setBulkUrlsInput(e.target.value)}
+                          placeholder={'https://example.com/photo-1.jpg\nhttps://example.com/photo-2.jpg\nhttps://example.com/photo-3.jpg'}
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            {detectedBulkUrls.length} valid image link{detectedBulkUrls.length === 1 ? '' : 's'} detected
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleBulkAddUrls}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>
+                              Add All {detectedBulkUrls.length > 0 ? detectedBulkUrls.length : ''} Images
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Gallery Thumbnail Grid + Bulk Actions */}
+                  {editingDraft.galleryImages.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-slate-600">
+                          {editingDraft.galleryImages.length} photo
+                          {editingDraft.galleryImages.length > 1 ? 's' : ''} ready • #1 shows as Card Cover
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {editingDraft.galleryImages.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={handleKeepOnlyMainImage}
+                              className="rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 px-2 py-1 font-semibold cursor-pointer"
+                            >
+                              Keep Only #1
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleClearAllImages}
+                            className="rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 font-semibold cursor-pointer"
+                          >
+                            Clear All
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
+                        {editingDraft.galleryImages.map((imgUrl, idx) => (
+                          <div
+                            key={`${imgUrl}-${idx}`}
+                            className={`relative rounded-xl bg-white border p-2 flex flex-col gap-1.5 ${
+                              idx === 0
+                                ? 'border-blue-500 ring-2 ring-blue-500/20'
+                                : 'border-slate-200'
+                            }`}
+                          >
+                            <div className="relative h-20 rounded-lg bg-slate-100 flex items-center justify-center p-1 overflow-hidden">
+                              <span className="absolute top-1 left-1 rounded bg-slate-900/75 text-white px-1.5 py-0.5 text-[9px] font-bold">
+                                #{idx + 1}
+                              </span>
+                              <img
+                                src={imgUrl}
+                                alt={`Product ${idx + 1}`}
+                                className="max-w-full max-h-full object-contain"
+                              />
+                            </div>
+                            <div className="flex items-center justify-between gap-1 text-[10px]">
+                              {idx === 0 ? (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-blue-600 text-white px-1.5 py-0.5 font-bold">
+                                  <Star className="w-2.5 h-2.5 fill-current" />
+                                  Main
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleSetMainImage(imgUrl)}
+                                  className="rounded bg-slate-100 hover:bg-slate-200 text-slate-700 px-1.5 py-0.5 font-semibold cursor-pointer"
+                                >
+                                  Set Main
+                                </button>
+                              )}
+                              <div className="flex items-center gap-0.5">
+                                {idx > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveImage(idx, -1)}
+                                    aria-label={`Move photo ${idx + 1} left`}
+                                    className="rounded text-slate-600 hover:bg-slate-100 p-0.5 cursor-pointer"
+                                  >
+                                    <ChevronLeft className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                {idx < editingDraft.galleryImages.length - 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveImage(idx, 1)}
+                                    aria-label={`Move photo ${idx + 1} right`}
+                                    className="rounded text-slate-600 hover:bg-slate-100 p-0.5 cursor-pointer"
+                                  >
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveImage(imgUrl)}
+                                  aria-label="Remove photo"
+                                  className="rounded text-rose-600 hover:bg-rose-50 p-0.5 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Add Single Image by URL */}
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                    <input
+                      type="text"
+                      value={extraImageInput}
+                      onChange={(e) => setExtraImageInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddImageUrl();
+                        }
+                      }}
+                      placeholder="Paste single image URL (https://...) and click Add"
+                      className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddImageUrl}
+                      className="inline-flex items-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Photo URL</span>
+                    </button>
+                  </div>
+
+                  {/* Studio Image Quick Presets */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="font-semibold text-slate-500 mr-1">
+                      Add Studio {preset.label} Photo:
+                    </span>
+                    {preset.imagePresets.map((imgOpt) => {
+                      const alreadyAdded = editingDraft.galleryImages.includes(imgOpt.url);
+                      return (
+                        <button
+                          key={imgOpt.url}
+                          type="button"
+                          onClick={() => {
+                            setEditingDraft({
+                              ...editingDraft,
+                              galleryImages: Array.from(
+                                new Set([...editingDraft.galleryImages, imgOpt.url])
+                              ),
+                            });
+                          }}
+                          className={`rounded-lg px-2.5 py-1 font-semibold border cursor-pointer transition-colors ${
+                            alreadyAdded
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                        >
+                          {alreadyAdded ? `✓ ${imgOpt.label}` : `+ ${imgOpt.label}`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Product Demo Video Section */}
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                        <Video className="w-4 h-4 text-blue-600" />
+                        <span>Product Demo Video (Optional)</span>
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Upload a short MP4/WebM clip (up to 50 MB) or paste a YouTube / MP4 link.
+                      </p>
+                    </div>
+
+                    <label className="inline-flex items-center gap-2 rounded-xl border border-dashed border-teal-500 bg-teal-50 hover:bg-teal-100 text-teal-900 px-3.5 py-2 text-xs font-bold cursor-pointer">
+                      <Video className="w-4 h-4" />
+                      <span>{uploadingVideo ? 'Uploading Video...' : 'Upload Video (MP4 / WebM)'}</span>
                       <input
                         type="file"
-                        accept="image/*"
-                        onChange={handleFileUpload}
+                        accept="video/mp4,video/webm,video/quicktime"
+                        onChange={handleVideoUpload}
                         className="hidden"
                       />
                     </label>
                   </div>
+
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+                    <input
+                      type="text"
+                      value={editingDraft.videoUrl}
+                      onChange={(e) =>
+                        setEditingDraft({ ...editingDraft, videoUrl: e.target.value })
+                      }
+                      placeholder="Paste YouTube / Shorts link or MP4 video URL (optional)"
+                      className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm"
+                    />
+                    {editingDraft.videoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingDraft({ ...editingDraft, videoUrl: '' })}
+                        className="rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 px-3 py-2 text-xs font-bold cursor-pointer shrink-0"
+                      >
+                        Remove Video
+                      </button>
+                    )}
+                  </div>
+
+                  {(() => {
+                    const previewVideo = parseProductVideo(editingDraft.videoUrl);
+                    if (!previewVideo) return null;
+                    return (
+                      <div className="rounded-xl overflow-hidden bg-slate-950 border border-slate-300 max-w-md aspect-video">
+                        {previewVideo.kind === 'youtube' ? (
+                          <iframe
+                            src={previewVideo.embedUrl}
+                            title="Video preview"
+                            className="w-full h-full"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <video
+                            src={previewVideo.src}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div>
@@ -997,7 +1710,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                       onChange={(e) =>
                         setEditingDraft({ ...editingDraft, highlightsText: e.target.value })
                       }
-                      placeholder='e.g. 55" 4K QLED, 120Hz, Dolby Atmos, Google TV'
+                      placeholder={preset.highlightsPlaceholder}
                       className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -1011,7 +1724,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                         onChange={(e) =>
                           setEditingDraft({ ...editingDraft, warranty: e.target.value })
                         }
-                        placeholder="2 Years Warranty"
+                        placeholder={preset.warrantyDefault}
                         className="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm"
                       />
                       <input
@@ -1031,12 +1744,11 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                     Full Technical Specs (One per line as "Key: Value")
                   </label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={editingDraft.specsText}
                     onChange={(e) =>
                       setEditingDraft({ ...editingDraft, specsText: e.target.value })
                     }
-                    placeholder={'Screen Size: 55 inches\nResolution: 4K Ultra HD'}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
                   />
                 </div>
@@ -1070,14 +1782,19 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
 
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 text-sm font-bold cursor-pointer"
+                    className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl text-white min-h-[44px] px-5 py-2.5 text-sm font-bold cursor-pointer ${
+                      editingDraft.category === 'tv'
+                        ? 'bg-blue-600 hover:bg-blue-700'
+                        : 'bg-teal-600 hover:bg-teal-700'
+                    }`}
                   >
                     <Save className="w-4 h-4" />
-                    <span>Save Product</span>
+                    <span>{editingDraft.id ? 'Update Product' : preset.submitLabel}</span>
                   </button>
                 </div>
               </form>
-            )}
+              );
+            })()}
 
             <div className="grid md:grid-cols-2 gap-3.5">
               {(data?.products || []).map((p) => (
@@ -1091,8 +1808,18 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                     className="w-20 h-16 rounded-xl bg-slate-100 object-contain p-1.5 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-blue-700">
-                      {p.brand} • {p.modelCode}
+                    <div className="text-[11px] font-bold text-blue-700 flex flex-wrap items-center gap-1.5">
+                      <span>{p.brand} • {p.modelCode}</span>
+                      {getProductImages(p).length > 1 && (
+                        <span className="rounded bg-slate-100 text-slate-700 px-1.5 py-0.5 text-[10px]">
+                          {getProductImages(p).length} photos
+                        </span>
+                      )}
+                      {p.videoUrl && (
+                        <span className="rounded bg-blue-50 text-blue-700 px-1.5 py-0.5 text-[10px]">
+                          Video
+                        </span>
+                      )}
                     </div>
                     <div className="font-bold text-sm text-slate-900 truncate">{p.name}</div>
                     <div className="text-xs font-extrabold text-slate-900 tabular-nums mt-0.5">
@@ -1105,7 +1832,10 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => setEditingDraft(productToDraft(p))}
+                      onClick={() => {
+                        resetBulkMediaUi();
+                        setEditingDraft(productToDraft(p));
+                      }}
                       className="rounded-lg border border-slate-200 hover:bg-slate-50 p-2 text-slate-700 cursor-pointer"
                       aria-label={`Edit ${p.name}`}
                     >

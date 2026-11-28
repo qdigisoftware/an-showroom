@@ -1,10 +1,4 @@
-export type CategoryId =
-  | 'all'
-  | 'tv'
-  | 'refrigerator'
-  | 'washing-machine'
-  | 'ac'
-  | 'kitchen';
+export type CategoryId = 'all' | 'tv' | 'cooler';
 
 export interface Product {
   id: string;
@@ -14,6 +8,8 @@ export interface Product {
   modelCode: string;
   category: Exclude<CategoryId, 'all'>;
   imageUrl: string;
+  galleryImages: string[];
+  videoUrl?: string;
   mrp: number;
   showroomPrice: number;
   shortDescription: string;

@@ -28,13 +28,61 @@ export function formatDateTime(iso: string): string {
 }
 
 export const CATEGORY_LABELS: Record<CategoryId, { en: string; hi: string }> = {
-  all: { en: 'All Products', hi: 'सभी प्रोडक्ट' },
-  tv: { en: 'Smart TVs', hi: 'स्मार्ट टीवी (TV)' },
-  refrigerator: { en: 'Refrigerators', hi: 'फ्रिज (Refrigerator)' },
-  'washing-machine': { en: 'Washing Machines', hi: 'वॉशिंग मशीन' },
-  ac: { en: 'Air Conditioners', hi: 'एयर कंडीशनर (AC)' },
-  kitchen: { en: 'Kitchen & Purifiers', hi: 'किचन व प्यूरीफायर' },
+  all: { en: 'All (TV & Cooler)', hi: 'सभी (TV व कूलर)' },
+  tv: { en: 'TV', hi: 'टीवी (TV)' },
+  cooler: { en: 'Cooler', hi: 'कूलर (Cooler)' },
 };
+
+export function getProductImages(
+  product: Pick<{ imageUrl: string; galleryImages?: string[] }, 'imageUrl' | 'galleryImages'>
+): string[] {
+  const combined = [product.imageUrl, ...(product.galleryImages || [])]
+    .map((u) => (typeof u === 'string' ? u.trim() : ''))
+    .filter(Boolean);
+  return Array.from(new Set(combined));
+}
+
+export type ParsedVideo =
+  | { kind: 'youtube'; embedUrl: string }
+  | { kind: 'video'; src: string }
+  | null;
+
+export function parseProductVideo(rawUrl?: string): ParsedVideo {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/images/')) {
+    return { kind: 'video', src: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    let ytId: string | null = null;
+    if (host === 'youtu.be') {
+      ytId = parsed.pathname.slice(1).split('/')[0] || null;
+    } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      if (parsed.pathname === '/watch') {
+        ytId = parsed.searchParams.get('v');
+      } else if (parsed.pathname.startsWith('/shorts/') || parsed.pathname.startsWith('/embed/')) {
+        ytId = parsed.pathname.split('/')[2] || null;
+      }
+    }
+
+    if (ytId && /^[a-zA-Z0-9_-]{11}$/.test(ytId)) {
+      return {
+        kind: 'youtube',
+        embedUrl: `https://www.youtube.com/embed/${ytId}?rel=0`,
+      };
+    }
+
+    return { kind: 'video', src: parsed.toString() };
+  } catch {
+    return null;
+  }
+}
 
 export function buildWhatsAppBookingUrl(params: {
   whatsappNumber: string;
@@ -49,7 +97,7 @@ export function buildWhatsAppBookingUrl(params: {
   preferredDate: string;
   preferredSlot: string;
   exchangeInterest: boolean;
-  emiInterest: boolean;
+  emiInterest?: boolean;
   notes?: string;
 }): string {
   const digits = params.whatsappNumber.replace(/\D/g, '');
@@ -64,11 +112,11 @@ export function buildWhatsAppBookingUrl(params: {
     `*Mobile:* +91 ${params.phone}`,
     `*Visit/Mode:* ${params.bookingType}`,
     `*Preferred Date & Slot:* ${params.preferredDate} • ${params.preferredSlot}`,
-    params.emiInterest ? `*EMI Enquiry:* Yes, need 0% / easy EMI options` : '',
+    `*Payment Mode:* Cash Only at Showroom (No EMI)`,
     params.exchangeInterest ? `*Old Appliance Exchange:* Yes` : '',
     params.notes ? `*Notes:* ${params.notes}` : '',
     ``,
-    `_(Booked via AN Showroom Digital Catalog — No Online Payment)_`,
+    `_(Booked via AN Showroom Digital Catalog — Cash Only, No EMI)_`,
   ].filter(Boolean);
 
   return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;

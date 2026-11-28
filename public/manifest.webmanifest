@@ -1,18 +1,34 @@
 {
-  "name": "AN Showroom — TV & Home Appliances",
+  "id": "/",
+  "name": "AN Showroom — TV & Air Coolers",
   "short_name": "AN Showroom",
-  "description": "Browse TVs and Home Appliances with live showroom prices and book your in-store demo or callback. Zero online payment.",
-  "start_url": "/",
+  "description": "Browse TVs and Air Coolers with Cash Only showroom prices (No EMI) and book your free in-store demo.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#F8FAFC",
   "theme_color": "#0F172A",
   "orientation": "portrait-primary",
+  "categories": ["shopping", "lifestyle"],
   "icons": [
+    {
+      "src": "/images/an-app-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/images/an-app-icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/images/an-app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

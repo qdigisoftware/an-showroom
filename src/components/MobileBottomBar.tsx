@@ -1,4 +1,4 @@
-import { CalendarCheck, LayoutGrid, PhoneCall, Refrigerator, Tv } from 'lucide-react';
+import { CalendarCheck, LayoutGrid, PhoneCall, Tv, Wind } from 'lucide-react';
 import type { CategoryId, PublicShowroomConfig } from '../types/showroom';
 
 interface MobileBottomBarProps {
@@ -22,14 +22,14 @@ export function MobileBottomBar({
 
   return (
     <nav
-      aria-label="Mobile quick actions"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
+      aria-label="Mobile app navigation"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 px-2 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-6px_24px_rgba(15,23,42,0.10)] no-print"
     >
       <button
         type="button"
         onClick={() => jumpToCatalog('all')}
-        className={`flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-          activeCategory === 'all' ? 'text-blue-600' : 'text-slate-600'
+        className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+          activeCategory === 'all' ? 'bg-blue-50 text-blue-700' : 'text-slate-600'
         }`}
       >
         <LayoutGrid className="w-4 h-4 mb-0.5" />
@@ -39,42 +39,37 @@ export function MobileBottomBar({
       <button
         type="button"
         onClick={() => jumpToCatalog('tv')}
-        className={`flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-          activeCategory === 'tv' ? 'text-blue-600' : 'text-slate-600'
+        className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+          activeCategory === 'tv' ? 'bg-blue-50 text-blue-700' : 'text-slate-600'
         }`}
       >
         <Tv className="w-4 h-4 mb-0.5" />
-        <span>TVs</span>
+        <span>TV</span>
       </button>
 
       <button
         type="button"
-        onClick={() => jumpToCatalog('refrigerator')}
-        className={`flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-          activeCategory === 'refrigerator' ||
-          activeCategory === 'washing-machine' ||
-          activeCategory === 'ac' ||
-          activeCategory === 'kitchen'
-            ? 'text-blue-600'
-            : 'text-slate-600'
+        onClick={() => jumpToCatalog('cooler')}
+        className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+          activeCategory === 'cooler' ? 'bg-blue-50 text-blue-700' : 'text-slate-600'
         }`}
       >
-        <Refrigerator className="w-4 h-4 mb-0.5" />
-        <span>Appliances</span>
+        <Wind className="w-4 h-4 mb-0.5" />
+        <span>Cooler</span>
       </button>
 
       <button
         type="button"
         onClick={onOpenBooking}
-        className="flex flex-col items-center justify-center py-1 rounded-xl bg-blue-600 text-white text-[10px] font-bold shadow-xs cursor-pointer"
+        className="flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl bg-blue-600 text-white text-[10px] font-extrabold shadow-xs cursor-pointer"
       >
         <CalendarCheck className="w-4 h-4 mb-0.5" />
-        <span>Book Form</span>
+        <span>Book</span>
       </button>
 
       <a
         href={`tel:${config.phone.replace(/\s+/g, '')}`}
-        className="flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold text-emerald-700"
+        className="flex flex-col items-center justify-center min-h-[46px] py-1 rounded-xl text-[10px] font-bold text-emerald-700"
       >
         <PhoneCall className="w-4 h-4 mb-0.5" />
         <span>Call</span>

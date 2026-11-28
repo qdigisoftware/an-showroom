@@ -45,18 +45,22 @@ const storage = multer.diskStorage({
       .basename(file.originalname, ext)
       .replace(/[^a-z0-9_-]/gi, '-')
       .slice(0, 32);
-    cb(null, `${safeBase || 'product'}-${Date.now()}${ext}`);
+    const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    cb(null, `${safeBase || 'product'}-${uniqueSuffix}${ext}`);
   },
 });
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 50 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (/^image\/(png|jpe?g|webp|gif)$/i.test(file.mimetype)) {
+    if (
+      /^image\/(png|jpe?g|webp|gif)$/i.test(file.mimetype) ||
+      /^video\/(mp4|webm|quicktime|x-m4v)$/i.test(file.mimetype)
+    ) {
       cb(null, true);
     } else {
-      cb(new Error('Only PNG, JPG, WEBP, or GIF image files are allowed.'));
+      cb(new Error('Only PNG, JPG, WEBP, GIF images or MP4, WEBM, MOV videos are allowed.'));
     }
   },
 });
@@ -191,12 +195,21 @@ app.post('/api/admin/products', requireAdmin, async (req, res) => {
     return;
   }
 
+  const gallery = Array.isArray(body.galleryImages)
+    ? body.galleryImages.map((u) => String(u).trim()).filter(Boolean)
+    : [];
+  const primaryImage =
+    String(body.imageUrl || '').trim() || gallery[0] || '/images/products/tv-qled-55.jpg';
+  const normalizedGallery = Array.from(new Set([primaryImage, ...gallery]));
+
   const product = await createProduct({
     name: body.name.trim(),
     brand: body.brand.trim(),
     modelCode: String(body.modelCode || 'SHOWROOM-SPEC').trim(),
     category: body.category,
-    imageUrl: String(body.imageUrl || '/images/products/tv-qled-55.jpg').trim(),
+    imageUrl: primaryImage,
+    galleryImages: normalizedGallery,
+    videoUrl: body.videoUrl ? String(body.videoUrl).trim() : undefined,
     mrp: mrp >= showroomPrice ? mrp : showroomPrice,
     showroomPrice,
     shortDescription: body.shortDescription.trim(),

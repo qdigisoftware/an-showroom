@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AirVent,
   CalendarCheck,
-  ChefHat,
   LayoutGrid,
-  Refrigerator,
   Search,
   ShieldCheck,
   SlidersHorizontal,
   Tv,
-  WashingMachine,
+  Wind,
   X,
 } from 'lucide-react';
 import type { CategoryId, Product, PublicShowroomConfig } from './types/showroom';
@@ -24,13 +21,14 @@ import { BookingForm } from './components/BookingForm';
 import { BookingModal } from './components/BookingModal';
 import { CompareBar } from './components/CompareBar';
 import { CompareModal } from './components/CompareModal';
+import { MobileAppInstallBanner } from './components/MobileAppInstallBanner';
 import { ShowroomInfoFooter } from './components/ShowroomInfoFooter';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { AdminPortal } from './components/AdminPortal';
 
 const FALLBACK_CONFIG: PublicShowroomConfig = {
   showroomName: 'AN Showroom',
-  tagline: 'Authorized Multi-Brand TV & Home Appliances Experience Center',
+  tagline: 'Authorized Multi-Brand TV & Air Coolers Experience Center',
   phone: '+91 98765 43210',
   whatsappNumber: '919876543210',
   email: 'bookings@anshowroom.in',
@@ -39,16 +37,13 @@ const FALLBACK_CONFIG: PublicShowroomConfig = {
   mapLink: 'https://maps.google.com/?q=City+Center+Plaza+Pune',
   openingHours: 'Open All Days • 10:00 AM – 9:30 PM',
   announcementBanner:
-    'Showroom Exclusive: Zero Online Payment • Book Free & Pay Only After Live In-Store Demo',
+    'Showroom Exclusive: Cash Only (No EMI) • Zero Online Payment • Book Free & Pay After Live Demo',
 };
 
 const CATEGORY_TABS: Array<{ id: CategoryId; icon: typeof Tv }> = [
   { id: 'all', icon: LayoutGrid },
   { id: 'tv', icon: Tv },
-  { id: 'refrigerator', icon: Refrigerator },
-  { id: 'washing-machine', icon: WashingMachine },
-  { id: 'ac', icon: AirVent },
-  { id: 'kitchen', icon: ChefHat },
+  { id: 'cooler', icon: Wind },
 ];
 
 type PriceRangeId = 'all' | 'under-25k' | '25k-50k' | '50k-1l' | 'above-1l';
@@ -62,6 +57,11 @@ const BUDGET_OPTIONS: Array<{ id: PriceRangeId; label: string }> = [
   { id: 'above-1l', label: '₹1,00,000+' },
 ];
 
+function isStaffPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized === '/staff';
+}
+
 export function App() {
   const [config, setConfig] = useState<PublicShowroomConfig>(FALLBACK_CONFIG);
   const [products, setProducts] = useState<Product[]>([]);
@@ -69,7 +69,25 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [lang, setLang] = useState<Lang>('en');
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isStaffRoute, setIsStaffRoute] = useState(() =>
+    isStaffPath(window.location.pathname)
+  );
+
+  useEffect(() => {
+    function handlePopState() {
+      setIsStaffRoute(isStaffPath(window.location.pathname));
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateHome = useCallback(() => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setIsStaffRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   // Filters
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
@@ -80,6 +98,7 @@ export function App() {
 
   // Modals & Interactive State
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
+  const [detailStartVideo, setDetailStartVideo] = useState(false);
   const [bookingProduct, setBookingProduct] = useState<Product | null>(null);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [compareItems, setCompareItems] = useState<Product[]>([]);
@@ -200,20 +219,22 @@ export function App() {
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
         onOpenBooking={handleOpenGeneralBooking}
-        onOpenAdmin={() => setIsAdminOpen((prev) => !prev)}
-        isAdminOpen={isAdminOpen}
+        isStaffView={isStaffRoute}
+        onNavigateHome={navigateHome}
       />
 
-      {isAdminOpen ? (
+      {!isStaffRoute && <MobileAppInstallBanner />}
+
+      {isStaffRoute ? (
         <main className="flex-1">
           <AdminPortal
-            onExit={() => setIsAdminOpen(false)}
+            onExit={navigateHome}
             onCatalogUpdated={() => void loadCatalog()}
           />
         </main>
       ) : (
         <>
-          <main className="flex-1 pb-20 lg:pb-0">
+          <main className="flex-1">
             <HeroSection
               config={config}
               featuredProducts={featuredProducts.length ? featuredProducts : products}
@@ -224,17 +245,17 @@ export function App() {
             />
 
             {/* Catalog Section */}
-            <section id="catalog" className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <section id="catalog" className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-12">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-xs font-bold text-blue-800">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-blue-800">
                     <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
                     <span>{copy.noPaymentPill}</span>
                   </span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
-                    TV & Home Appliances Showcase
+                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">
+                    TV & Cooler Showcase
                   </h2>
-                  <p className="text-sm text-slate-600 mt-1">
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
                     Compare clear photos, descriptions & live showroom prices inside each card box, then click{' '}
                     <strong className="text-slate-900">Book Now</strong>.
                   </p>
@@ -248,7 +269,7 @@ export function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={copy.searchPlaceholder}
-                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-8 py-2.5 text-sm text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-8 py-2.5 text-[16px] sm:text-sm text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   {searchQuery && (
                     <button
@@ -276,7 +297,7 @@ export function App() {
                         setActiveCategory(cat.id);
                         setActiveBrand('all');
                       }}
-                      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-2 rounded-xl px-4 min-h-[42px] py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                         active
                           ? 'bg-slate-900 text-white shadow-sm'
                           : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
@@ -290,16 +311,16 @@ export function App() {
               </div>
 
               {/* Brand, Budget & Sort Sub-bar */}
-              <div className="mt-4 rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1">
+              <div className="mt-2.5 sm:mt-4 rounded-2xl bg-white border border-slate-200 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 shadow-xs">
+                <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1 shrink-0">
                     <SlidersHorizontal className="w-3.5 h-3.5" />
                     Brand:
                   </span>
                   <button
                     type="button"
                     onClick={() => setActiveBrand('all')}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                       activeBrand === 'all'
                         ? 'bg-blue-600 text-white'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -312,7 +333,7 @@ export function App() {
                       key={brand}
                       type="button"
                       onClick={() => setActiveBrand(brand)}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                         activeBrand === brand
                           ? 'bg-blue-600 text-white'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -323,12 +344,12 @@ export function App() {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   <select
                     aria-label="Filter by budget"
                     value={budget}
                     onChange={(e) => setBudget(e.target.value as PriceRangeId)}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                    className="w-full sm:w-auto rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700"
                   >
                     {BUDGET_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -341,14 +362,14 @@ export function App() {
                     aria-label="Sort products"
                     value={sortMode}
                     onChange={(e) => setSortMode(e.target.value as SortMode)}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700"
+                    className="w-full sm:w-auto rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700"
                   >
                     <option value="featured">Sort: Showroom Picks</option>
                     <option value="price-asc">Price: Low to High</option>
                     <option value="price-desc">Price: High to Low</option>
                   </select>
 
-                  <span className="text-xs font-medium text-slate-500 ml-1">
+                  <span className="col-span-2 sm:col-span-1 text-[11px] sm:text-xs font-medium text-slate-500 sm:ml-1">
                     {filteredProducts.length} shown
                   </span>
                 </div>
@@ -356,7 +377,7 @@ export function App() {
 
               {/* Product Card Grid */}
               {loading ? (
-                <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <div
                       key={n}
@@ -365,7 +386,7 @@ export function App() {
                   ))}
                 </div>
               ) : loadError ? (
-                <div className="mt-8 rounded-2xl bg-rose-50 border border-rose-200 p-6 text-center space-y-3">
+                <div className="mt-6 sm:mt-8 rounded-2xl bg-rose-50 border border-rose-200 p-5 sm:p-6 text-center space-y-3">
                   <p className="text-sm font-semibold text-rose-800">{loadError}</p>
                   <button
                     type="button"
@@ -376,9 +397,9 @@ export function App() {
                   </button>
                 </div>
               ) : filteredProducts.length === 0 ? (
-                <div className="mt-8 rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-3">
+                <div className="mt-6 sm:mt-8 rounded-2xl bg-white border border-slate-200 p-8 sm:p-10 text-center space-y-3">
                   <p className="font-display font-bold text-lg text-slate-900">
-                    No matching TV or appliance found
+                    No matching TV or Cooler found
                   </p>
                   <p className="text-sm text-slate-500">
                     Try clearing a filter or submit a custom booking request below — we stock
@@ -402,7 +423,7 @@ export function App() {
                   </div>
                 </div>
               ) : (
-                <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                   {filteredProducts.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -410,7 +431,10 @@ export function App() {
                       lang={lang}
                       isCompared={compareItems.some((c) => c.id === product.id)}
                       onToggleCompare={handleToggleCompare}
-                      onViewDetails={(p) => setDetailProduct(p)}
+                      onViewDetails={(p, startVideo) => {
+                        setDetailStartVideo(Boolean(startVideo));
+                        setDetailProduct(p);
+                      }}
                       onBookProduct={handleBookProduct}
                     />
                   ))}
@@ -421,21 +445,21 @@ export function App() {
             {/* Dedicated On-Page Book Form Section */}
             <section
               id="booking-form"
-              className="bg-gradient-to-b from-slate-100 to-white border-t border-slate-200 py-12 sm:py-16"
+              className="bg-gradient-to-b from-slate-100 to-white border-t border-slate-200 py-8 sm:py-16"
             >
-              <div className="max-w-4xl mx-auto px-4 sm:px-6">
-                <div className="text-center max-w-2xl mx-auto mb-8">
+              <div className="max-w-4xl mx-auto px-3.5 sm:px-6">
+                <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-bold">
                     <CalendarCheck className="w-3.5 h-3.5" />
-                    <span>Showroom Book Form • Zero Online Payment</span>
+                    <span>Showroom Book Form • Cash Only (No EMI)</span>
                   </span>
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">
+                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-slate-900 mt-2.5 sm:mt-3">
                     {copy.bookingSectionTitle}
                   </h2>
-                  <p className="text-sm text-slate-600 mt-2">{copy.bookingSectionDesc}</p>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-1.5 sm:mt-2">{copy.bookingSectionDesc}</p>
                 </div>
 
-                <div className="rounded-3xl bg-white border border-slate-200 shadow-xl p-5 sm:p-8">
+                <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200 shadow-xl p-4 sm:p-8">
                   <BookingForm
                     config={config}
                     products={products}
@@ -448,7 +472,7 @@ export function App() {
             </section>
           </main>
 
-          <ShowroomInfoFooter config={config} onOpenAdmin={() => setIsAdminOpen(true)} />
+          <ShowroomInfoFooter config={config} />
 
           <MobileBottomBar
             config={config}
@@ -468,8 +492,12 @@ export function App() {
 
           <ProductDetailModal
             product={detailProduct}
+            startWithVideo={detailStartVideo}
             lang={lang}
-            onClose={() => setDetailProduct(null)}
+            onClose={() => {
+              setDetailProduct(null);
+              setDetailStartVideo(false);
+            }}
             onBookProduct={handleBookProduct}
           />
 

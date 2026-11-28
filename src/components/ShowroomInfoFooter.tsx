@@ -1,36 +1,34 @@
 import {
   BadgeCheck,
+  Banknote,
   Clock,
-  Lock,
   MapPin,
   MessageCircle,
   PhoneCall,
   RefreshCw,
-  ShieldCheck,
   Store,
 } from 'lucide-react';
 import type { PublicShowroomConfig } from '../types/showroom';
 
 interface ShowroomInfoFooterProps {
   config: PublicShowroomConfig;
-  onOpenAdmin: () => void;
 }
 
-export function ShowroomInfoFooter({ config, onOpenAdmin }: ShowroomInfoFooterProps) {
+export function ShowroomInfoFooter({ config }: ShowroomInfoFooterProps) {
   const waHref = `https://wa.me/${config.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(
-    `Hello ${config.showroomName}, I saw your TV & Home Appliances catalog and want to enquire.`
+    `Hello ${config.showroomName}, I saw your TV & Coolers catalog and want to enquire.`
   )}`;
 
   return (
     <footer id="showroom-info" className="bg-slate-950 text-slate-300 border-t border-slate-800 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-24 lg:py-12">
         {/* Trust Pillars */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10 border-b border-slate-800">
           {[
             {
-              icon: ShieldCheck,
-              title: 'Zero Online Purchase',
-              desc: '100% showcase catalog. No card/UPI checkout — pay directly at the showroom.',
+              icon: Banknote,
+              title: 'Cash Only • No EMI',
+              desc: '100% showcase catalog. No EMI or card/UPI checkout — pay Cash Only at our showroom.',
             },
             {
               icon: Store,
@@ -44,8 +42,8 @@ export function ShowroomInfoFooter({ config, onOpenAdmin }: ShowroomInfoFooterPr
             },
             {
               icon: RefreshCw,
-              title: 'Exchange & Easy EMI',
-              desc: 'Instant valuation on old TV/fridge/washer and 0% down payment options.',
+              title: 'Old Appliance Exchange',
+              desc: 'Instant valuation on your old TV or air cooler against Cash showroom billing (No EMI).',
             },
           ].map((pillar) => {
             const Icon = pillar.icon;
@@ -78,7 +76,7 @@ export function ShowroomInfoFooter({ config, onOpenAdmin }: ShowroomInfoFooterPr
               </div>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md">
-              Customer-only digital catalog to preview TV and home appliance photos, full specifications,
+              Customer-only digital catalog to preview TV and Air Cooler photos, full specifications,
               and live showroom prices. Submit a free booking form to reserve your demo or request a callback.
             </p>
           </div>
@@ -132,14 +130,9 @@ export function ShowroomInfoFooter({ config, onOpenAdmin }: ShowroomInfoFooterPr
           <span>
             © {new Date().getFullYear()} {config.showroomName}. Display & Booking Portal Only.
           </span>
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white cursor-pointer"
-          >
-            <Lock className="w-3.5 h-3.5" />
-            <span>Showroom Staff / Owner Portal</span>
-          </button>
+          <span className="text-slate-400">
+            Cash Only at Showroom (No EMI) • Zero Online Payment
+          </span>
         </div>
       </div>
     </footer>

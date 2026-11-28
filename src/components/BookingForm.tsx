@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  Banknote,
   CalendarCheck,
   CheckCircle2,
   MapPin,
@@ -60,7 +61,6 @@ export function BookingForm({
   const [preferredSlot, setPreferredSlot] = useState(TIME_SLOTS[2]);
   const [customInterestLabel, setCustomInterestLabel] = useState('');
   const [exchangeInterest, setExchangeInterest] = useState(false);
-  const [emiInterest, setEmiInterest] = useState(false);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,9 +95,11 @@ export function BookingForm({
         preferredDate,
         preferredSlot,
         productId: selectedProduct ? selectedProduct.id : null,
-        customInterestLabel: !selectedProduct ? customInterestLabel.trim() : undefined,
+        customInterestLabel: selectedProduct
+          ? `${selectedProduct.name} (${formatINR(selectedProduct.showroomPrice)})`
+          : customInterestLabel.trim() || undefined,
         exchangeInterest,
-        emiInterest,
+        emiInterest: false,
         notes: notes.trim(),
       });
       setConfirmedBooking(booking);
@@ -135,7 +137,6 @@ export function BookingForm({
       preferredDate: confirmedBooking.preferredDate,
       preferredSlot: confirmedBooking.preferredSlot,
       exchangeInterest: confirmedBooking.exchangeInterest,
-      emiInterest: confirmedBooking.emiInterest,
       notes: confirmedBooking.notes,
     });
 
@@ -148,7 +149,7 @@ export function BookingForm({
             </div>
             <div>
               <span className="inline-flex items-center rounded-md bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
-                Booking Confirmed • No Payment Required
+                Booking Confirmed • Cash Only at Showroom (No EMI)
               </span>
               <h3 className="font-display text-xl font-extrabold text-slate-900 mt-1">
                 Booking Slip #{confirmedBooking.bookingRef}
@@ -302,10 +303,10 @@ export function BookingForm({
                 const found = products.find((p) => p.id === e.target.value) ?? null;
                 onSelectProduct(found);
               }}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[16px] sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">
-                General Showroom Visit / Wedding & Home Combo Package
+                General Showroom Visit / TV & Cooler Package
               </option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -318,8 +319,8 @@ export function BookingForm({
               type="text"
               value={customInterestLabel}
               onChange={(e) => setCustomInterestLabel(e.target.value)}
-              placeholder="Optional: e.g. Looking for 55-inch TV + Double Door Fridge combo"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Optional: e.g. Looking for 55-inch TV + 75L Desert Cooler combo"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[16px] sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
         )}
@@ -337,7 +338,7 @@ export function BookingForm({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="e.g. Rahul Sharma"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-[16px] sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -357,7 +358,7 @@ export function BookingForm({
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
               placeholder="9876543210"
-              className="w-full px-3 py-2.5 text-sm text-slate-900 focus:outline-none tabular-nums"
+              className="w-full px-3 py-2.5 text-[16px] sm:text-sm text-slate-900 focus:outline-none tabular-nums"
             />
           </div>
           <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
@@ -390,7 +391,7 @@ export function BookingForm({
                 key={opt.id}
                 type="button"
                 onClick={() => setBookingType(opt.id)}
-                className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 rounded-xl border min-h-[44px] p-2.5 text-left text-xs font-semibold transition-all cursor-pointer ${
                   active
                     ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -407,7 +408,7 @@ export function BookingForm({
       </div>
 
       {/* Preferred Date, Slot & Locality */}
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
             {copy.preferredDateLabel}
@@ -417,7 +418,7 @@ export function BookingForm({
             min={todayIso()}
             value={preferredDate}
             onChange={(e) => setPreferredDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 py-2 text-[15px] sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -428,7 +429,7 @@ export function BookingForm({
           <select
             value={preferredSlot}
             onChange={(e) => setPreferredSlot(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-slate-300 bg-white px-2.5 sm:px-3 py-2 text-[15px] sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             {TIME_SLOTS.map((slot) => (
               <option key={slot} value={slot}>
@@ -438,7 +439,7 @@ export function BookingForm({
           </select>
         </div>
 
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <label className="block text-xs font-semibold text-slate-700 mb-1">
             {copy.localityLabel}
           </label>
@@ -447,22 +448,17 @@ export function BookingForm({
             value={locality}
             onChange={(e) => setLocality(e.target.value)}
             placeholder="e.g. Kothrud, Camp"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-[16px] sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
       </div>
 
-      {/* EMI & Exchange Interests + Notes */}
-      <div className="flex flex-wrap gap-4 pt-1">
-        <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={emiInterest}
-            onChange={(e) => setEmiInterest(e.target.checked)}
-            className="rounded border-slate-300 text-blue-600"
-          />
-          <span>Need 0% / Easy EMI details at showroom</span>
-        </label>
+      {/* Cash Only Payment Mode & Exchange Interest */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800">
+          <Banknote className="w-4 h-4 text-emerald-700 shrink-0" />
+          <span>Payment Mode: Cash Only at Showroom (No EMI)</span>
+        </div>
 
         <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer">
           <input

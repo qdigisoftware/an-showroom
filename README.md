@@ -1,11 +1,11 @@
-# AN Showroom — TV & Home Appliances Digital Showcase & Booking App
+# AN Showroom — TV & Air Coolers Digital Showcase & Booking App
 
-A mobile-first, PWA-ready **Customer Showcase & Booking Application** built for an electronics & home appliances showroom (`AN Showroom`).
+A mobile-first, PWA-ready **Customer Showcase & Booking Application** built for **AN Showroom** (`https://an-showroom.vercel.app`).
 
-- **Zero Online Purchase / No Checkout:** Customers browse photos, descriptions, specs, and live showroom prices, then submit a free booking form (Showroom Demo Visit, Callback, or Home Measurement).
-- **Card Box Spec Clarity:** Every product card displays the uncropped studio photo, brand & model code, description, key spec chips, MRP vs. Showroom Price, EMI estimate, and a direct **Book Now (Free)** trigger pre-linked to that model.
-- **Instant Booking Confirmation & WhatsApp Handoff:** Each submission persists to the backend JSON database with a Booking Ref (`AN-MMDD-XXXX`), generates a printable slip, and provides a one-tap WhatsApp message to the showroom.
-- **Staff / Owner Portal:** PIN-protected management console (`Staff` button in header / footer) to track booking leads, export CSV, add/edit products, upload real showroom photos, and update shop contact/WhatsApp info.
+- **Zero Online Purchase & Cash Only (No EMI):** Customers browse photos, demo videos, descriptions, specs, and live Cash Only showroom prices, then submit a free booking form (Showroom Demo Visit, Callback, or Home Measurement).
+- **Card Box Spec Clarity:** Every TV and Air Cooler card displays the studio photo gallery (with swipe & carousel strip), optional demo video playback, description, key spec chips, MRP vs. Showroom Price, **Cash Only (No EMI)** badge, and a direct **Book Now (Free)** trigger pre-linked to that model.
+- **Instant Booking Confirmation & WhatsApp Handoff:** Each submission persists to Supabase Postgres (or local JSON fallback) with a Booking Ref (`AN-MMDD-XXXX`), generates a printable slip, and provides a one-tap WhatsApp message to the showroom.
+- **Staff / Owner Portal (`/staff`):** Direct route (`http://localhost:3001/staff` or `https://an-showroom.vercel.app/staff`, hidden from customer storefront navigation) using Supabase Auth or local PIN to manage TV & Cooler products, upload bulk images and demo videos, track booking leads, export CSV, and update shop contact/WhatsApp info.
 
 ## Running Locally
 

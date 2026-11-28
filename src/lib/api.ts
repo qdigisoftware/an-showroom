@@ -36,6 +36,8 @@ interface DbProductRow {
   model_code: string;
   category: Product['category'];
   image_url: string;
+  gallery_images: string[] | null;
+  video_url: string | null;
   mrp: number;
   showroom_price: number;
   short_description: string;
@@ -104,6 +106,9 @@ function mapConfigFromRow(row: DbConfigRow | null): PublicShowroomConfig {
 }
 
 function mapProductFromRow(row: DbProductRow): Product {
+  const gallery = Array.from(
+    new Set([row.image_url, ...(Array.isArray(row.gallery_images) ? row.gallery_images : [])].filter(Boolean))
+  );
   return {
     id: row.id,
     slug: row.slug,
@@ -112,6 +117,8 @@ function mapProductFromRow(row: DbProductRow): Product {
     modelCode: row.model_code,
     category: row.category,
     imageUrl: row.image_url,
+    galleryImages: gallery,
+    videoUrl: row.video_url ?? undefined,
     mrp: row.mrp,
     showroomPrice: row.showroom_price,
     shortDescription: row.short_description,
@@ -162,6 +169,24 @@ async function parseError(res: Response): Promise<string> {
   }
 }
 
+function normalizeCatalogProducts(
+  rawProducts: Product[],
+  allowLegacyCoolerFallback: boolean
+): Product[] {
+  const validProducts = rawProducts.filter(
+    (p) => p.category === 'tv' || p.category === 'cooler'
+  );
+  const hasCoolers = validProducts.some((p) => p.category === 'cooler');
+  const hasLegacyOtherCategories = rawProducts.some(
+    (p) => p.category !== 'tv' && p.category !== 'cooler'
+  );
+
+  if (allowLegacyCoolerFallback && !hasCoolers && hasLegacyOtherCategories) {
+    return [...validProducts, ...SEED_PRODUCTS.filter((p) => p.category === 'cooler')];
+  }
+  return validProducts;
+}
+
 // ---------------------------------------------------------------------------
 // Public Storefront & Booking APIs
 // ---------------------------------------------------------------------------
@@ -179,15 +204,20 @@ export async function fetchStorefront(): Promise<StorefrontResponse> {
     if (cfgRes.error) throw new Error(cfgRes.error.message);
     if (prodRes.error) throw new Error(prodRes.error.message);
 
+    const mapped = ((prodRes.data || []) as DbProductRow[]).map(mapProductFromRow);
     return {
       config: mapConfigFromRow(cfgRes.data as DbConfigRow | null),
-      products: ((prodRes.data || []) as DbProductRow[]).map(mapProductFromRow),
+      products: normalizeCatalogProducts(mapped, true),
     };
   }
 
   const res = await fetch('/api/storefront');
   if (!res.ok) throw new Error(await parseError(res));
-  return (await res.json()) as StorefrontResponse;
+  const data = (await res.json()) as StorefrontResponse;
+  return {
+    config: data.config,
+    products: normalizeCatalogProducts(data.products, true),
+  };
 }
 
 export async function submitBooking(payload: CreateBookingPayload): Promise<Booking> {
@@ -283,7 +313,8 @@ export async function fetchAdminDashboard(pin: string): Promise<AdminDashboardRe
     if (prodRes.error) throw new Error(prodRes.error.message);
     if (bookRes.error) throw new Error(bookRes.error.message);
 
-    const products = ((prodRes.data || []) as DbProductRow[]).map(mapProductFromRow);
+    const rawProducts = ((prodRes.data || []) as DbProductRow[]).map(mapProductFromRow);
+    const products = normalizeCatalogProducts(rawProducts, false);
     const bookings = ((bookRes.data || []) as DbBookingRow[]).map(mapBookingFromRow);
 
     return {
@@ -306,7 +337,17 @@ export async function fetchAdminDashboard(pin: string): Promise<AdminDashboardRe
     headers: { 'x-admin-pin': pin },
   });
   if (!res.ok) throw new Error(await parseError(res));
-  return (await res.json()) as AdminDashboardResponse;
+  const data = (await res.json()) as AdminDashboardResponse;
+  const products = normalizeCatalogProducts(data.products, false);
+  return {
+    ...data,
+    products,
+    stats: {
+      ...data.stats,
+      totalProducts: products.length,
+      displayProducts: products.filter((p) => p.inShowroomDisplay).length,
+    },
+  };
 }
 
 export async function updateAdminBookingStatus(
@@ -352,18 +393,23 @@ export async function deleteAdminBooking(pin: string, id: string): Promise<void>
   if (!res.ok) throw new Error(await parseError(res));
 }
 
-export async function uploadProductImage(pin: string, file: File): Promise<string> {
+export async function uploadProductMedia(pin: string, file: File): Promise<string> {
   if (isSupabaseEnabled && supabase) {
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'bin';
     const base = file.name
       .replace(/\.[^.]+$/, '')
       .replace(/[^a-z0-9_-]/gi, '-')
       .slice(0, 32);
-    const objectPath = `${base || 'product'}-${Date.now()}.${ext}`;
+    const folder = file.type.startsWith('video/') ? 'videos' : 'photos';
+    const objectPath = `${folder}/${base || 'media'}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
 
     const { error } = await supabase.storage
       .from('product-images')
-      .upload(objectPath, file, { cacheControl: '3600', upsert: false });
+      .upload(objectPath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type || undefined,
+      });
     if (error) throw new Error(error.message);
 
     const { data } = supabase.storage.from('product-images').getPublicUrl(objectPath);
@@ -382,11 +428,16 @@ export async function uploadProductImage(pin: string, file: File): Promise<strin
   return data.imageUrl;
 }
 
+export const uploadProductImage = uploadProductMedia;
+
 function productToInsertRow(
   id: string,
   slug: string,
   product: Omit<Product, 'id' | 'slug' | 'updatedAt'>
 ) {
+  const gallery = Array.from(
+    new Set([product.imageUrl, ...(product.galleryImages || [])].filter(Boolean))
+  );
   return {
     id,
     slug,
@@ -395,6 +446,8 @@ function productToInsertRow(
     model_code: product.modelCode,
     category: product.category,
     image_url: product.imageUrl,
+    gallery_images: gallery,
+    video_url: product.videoUrl?.trim() || null,
     mrp: product.mrp,
     showroom_price: product.showroomPrice,
     short_description: product.shortDescription,
@@ -452,6 +505,8 @@ export async function updateAdminProduct(
     if (updates.modelCode !== undefined) row.model_code = updates.modelCode;
     if (updates.category !== undefined) row.category = updates.category;
     if (updates.imageUrl !== undefined) row.image_url = updates.imageUrl;
+    if (updates.galleryImages !== undefined) row.gallery_images = updates.galleryImages;
+    if (updates.videoUrl !== undefined) row.video_url = updates.videoUrl?.trim() || null;
     if (updates.mrp !== undefined) row.mrp = updates.mrp;
     if (updates.showroomPrice !== undefined) row.showroom_price = updates.showroomPrice;
     if (updates.shortDescription !== undefined) row.short_description = updates.shortDescription;

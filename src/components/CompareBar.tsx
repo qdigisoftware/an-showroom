@@ -12,8 +12,8 @@ export function CompareBar({ items, onRemove, onClear, onOpenCompare }: CompareB
   if (items.length === 0) return null;
 
   return (
-    <div className="fixed bottom-16 lg:bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-3xl rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 no-print">
-      <div className="flex items-center gap-2 overflow-x-auto">
+    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-3xl rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 no-print">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <span className="text-xs font-bold text-blue-300 uppercase tracking-wider shrink-0 mr-1">
           Compare ({items.length}/3):
         </span>
