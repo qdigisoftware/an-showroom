@@ -39,9 +39,9 @@ export function BookingModal({
           <div className="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-2 sm:hidden" />
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Showcase Booking • Cash Only (No EMI)</span>
+                <span>Showcase • Cash Only (No EMI)</span>
               </span>
               <h2 className="font-display text-base sm:text-xl font-extrabold text-slate-900 truncate">
                 {selectedProduct ? 'Book Product Demo / Visit' : 'Book Showroom Visit'}

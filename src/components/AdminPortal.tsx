@@ -736,20 +736,20 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
     return (
       <div className="min-h-[75vh] flex items-center justify-center px-4 py-12 bg-slate-100">
         <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-xl p-6 sm:p-8 space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 rounded-xl bg-slate-900 text-white pl-1.5 pr-3 py-1.5 text-xs font-bold">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-900 text-white pl-1.5 pr-2.5 sm:pr-3 py-1.5 text-[11px] sm:text-xs font-bold min-w-0">
               <img
                 src="/images/an-logo.png"
                 alt="AN Showroom"
-                className="w-6 h-6 rounded-lg bg-white p-0.5 object-contain"
+                className="w-6 h-6 rounded-lg bg-white p-0.5 object-contain shrink-0"
               />
-              <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-              <span>AN Showroom Staff Portal</span>
+              <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="truncate">AN Staff Portal</span>
             </div>
             <button
               type="button"
               onClick={onExit}
-              className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Store</span>

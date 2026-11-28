@@ -26,7 +26,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|images/|sw\\.js|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|uploads/|assets/|images/|sw\\.js|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ]
