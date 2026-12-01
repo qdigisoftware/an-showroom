@@ -245,7 +245,7 @@ export function App() {
             />
 
             {/* Catalog Section */}
-            <section id="catalog" className="max-w-7xl mx-auto px-3.5 sm:px-6 py-6 sm:py-12">
+            <section id="catalog" className="max-w-7xl mx-auto px-2.5 sm:px-6 py-6 sm:py-12">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-blue-800">
@@ -377,11 +377,11 @@ export function App() {
 
               {/* Product Card Grid */}
               {loading ? (
-                <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <div className="mt-4 sm:mt-6 grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <div
                       key={n}
-                      className="h-[440px] rounded-2xl bg-white border border-slate-200 animate-pulse"
+                      className="h-[310px] sm:h-[440px] rounded-2xl bg-white border border-slate-200 animate-pulse"
                     />
                   ))}
                 </div>
@@ -423,7 +423,7 @@ export function App() {
                   </div>
                 </div>
               ) : (
-                <div className="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div className="mt-4 sm:mt-6 grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6">
                   {filteredProducts.map((product) => (
                     <ProductCard
                       key={product.id}
