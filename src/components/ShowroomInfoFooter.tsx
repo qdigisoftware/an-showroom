@@ -37,8 +37,8 @@ export function ShowroomInfoFooter({ config }: ShowroomInfoFooterProps) {
             },
             {
               icon: BadgeCheck,
-              title: 'Authorized Brand Warranty',
-              desc: 'Genuine GST invoice and official brand installation support.',
+              title: 'Official AN Electronic Warranty',
+              desc: 'Genuine GST invoice and official service installation support.',
             },
             {
               icon: RefreshCw,

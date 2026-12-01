@@ -1,8 +1,8 @@
 import type { Product, ShowroomConfig } from '../types/showroom.js';
 
 export const DEFAULT_CONFIG: ShowroomConfig = {
-  showroomName: 'AN Showroom',
-  tagline: 'Authorized Multi-Brand TV & Air Coolers Experience Center',
+  showroomName: 'AN Electronic',
+  tagline: 'Authorized Only AN Own TV & Air Coolers Experience Center',
   phone: '+91 98765 43210',
   whatsappNumber: '919876543210',
   email: 'bookings@anshowroom.in',

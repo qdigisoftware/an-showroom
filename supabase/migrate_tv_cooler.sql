@@ -9,7 +9,8 @@ alter table public.products add column if not exists gallery_images text[] not n
 alter table public.products add column if not exists video_url text;
 
 update public.showroom_config
-set tagline = 'Authorized Multi-Brand TV & Air Coolers Experience Center',
+set showroom_name = 'AN Electronic',
+    tagline = 'Authorized Only AN Own TV & Air Coolers Experience Center',
     updated_at = now()
 where id = 1;
 

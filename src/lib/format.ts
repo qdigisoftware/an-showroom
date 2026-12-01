@@ -116,7 +116,7 @@ export function buildWhatsAppBookingUrl(params: {
     params.exchangeInterest ? `*Old Appliance Exchange:* Yes` : '',
     params.notes ? `*Notes:* ${params.notes}` : '',
     ``,
-    `_(Booked via AN Showroom Digital Catalog — Cash Only, No EMI)_`,
+    `_(Booked via AN Electronic Digital Catalog — Cash Only, No EMI)_`,
   ].filter(Boolean);
 
   return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;

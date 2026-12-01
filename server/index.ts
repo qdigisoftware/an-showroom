@@ -273,5 +273,5 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`AN Showroom API running on http://localhost:${PORT}`);
+  console.log(`AN Electronic API running on http://localhost:${PORT}`);
 });

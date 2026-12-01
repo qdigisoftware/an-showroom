@@ -1,5 +1,5 @@
 -- ============================================================================
--- AN SHOWROOM — SUPABASE POSTGRESQL + RLS + RPC + STORAGE SCHEMA
+-- AN ELECTRONIC — SUPABASE POSTGRESQL + RLS + RPC + STORAGE SCHEMA
 -- Run this entire script once inside Supabase Dashboard -> SQL Editor -> New Query
 -- Safe to re-run (idempotent).
 -- ============================================================================
@@ -11,8 +11,8 @@ create extension if not exists pgcrypto;
 -- ----------------------------------------------------------------------------
 create table if not exists public.showroom_config (
   id integer primary key default 1 check (id = 1),
-  showroom_name text not null default 'AN Showroom',
-  tagline text not null default 'Authorized Multi-Brand TV & Air Coolers Experience Center',
+  showroom_name text not null default 'AN Electronic',
+  tagline text not null default 'Authorized Only AN Own TV & Air Coolers Experience Center',
   phone text not null default '+91 98765 43210',
   whatsapp_number text not null default '919876543210',
   email text not null default 'bookings@anshowroom.in',
@@ -117,7 +117,7 @@ create table if not exists public.bookings (
   preferred_slot text not null,
   product_id text references public.products(id) on delete set null,
   product_name text not null,
-  product_brand text not null default 'Multi-Brand',
+  product_brand text not null default 'AN Electronic',
   product_model text not null default 'IN-STORE',
   product_category text not null default 'general',
   product_price integer,
@@ -244,7 +244,7 @@ begin
     v_slot,
     case when v_has_product then v_product.id else null end,
     case when v_has_product then v_product.name else coalesce(nullif(trim(p_custom_interest_label), ''), 'General Showroom Visit / Package Inquiry') end,
-    case when v_has_product then v_product.brand else 'Multi-Brand' end,
+    case when v_has_product then v_product.brand else 'AN Electronic' end,
     case when v_has_product then v_product.model_code else 'IN-STORE' end,
     case when v_has_product then v_product.category else 'general' end,
     case when v_has_product then v_product.showroom_price else null end,

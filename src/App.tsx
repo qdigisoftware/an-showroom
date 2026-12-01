@@ -27,8 +27,8 @@ import { MobileBottomBar } from './components/MobileBottomBar';
 import { AdminPortal } from './components/AdminPortal';
 
 const FALLBACK_CONFIG: PublicShowroomConfig = {
-  showroomName: 'AN Showroom',
-  tagline: 'Authorized Multi-Brand TV & Air Coolers Experience Center',
+  showroomName: 'AN Electronic',
+  tagline: 'Authorized Only AN Own TV & Air Coolers Experience Center',
   phone: '+91 98765 43210',
   whatsappNumber: '919876543210',
   email: 'bookings@anshowroom.in',
@@ -113,7 +113,7 @@ export function App() {
       setProducts(data.products);
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : 'Could not load AN Showroom catalog.'
+        err instanceof Error ? err.message : 'Could not load AN Electronic catalog.'
       );
     } finally {
       setLoading(false);
@@ -315,7 +315,7 @@ export function App() {
                 <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1 shrink-0">
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    Brand:
+                    Series:
                   </span>
                   <button
                     type="button"

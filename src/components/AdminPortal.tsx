@@ -118,15 +118,15 @@ const CATEGORY_PRESETS: Record<
     label: 'TV',
     formTitle: 'Add New TV',
     submitLabel: 'Save TV',
-    namePlaceholder: 'e.g. Samsung 55" QLED 4K Smart TV',
-    brandPlaceholder: 'e.g. Samsung, LG, Sony, TCL',
-    modelPlaceholder: 'e.g. QA55Q60D',
+    namePlaceholder: 'e.g. 55" WEBOS 4K Smart TV',
+    brandPlaceholder: 'e.g. AN, WEBOS',
+    modelPlaceholder: 'e.g. AN001',
     pricePlaceholder: '61990',
     mrpPlaceholder: '89900',
-    highlightsPlaceholder: 'e.g. 55" 4K QLED, 120Hz, Dolby Atmos, Google TV',
+    highlightsPlaceholder: 'e.g. 55" 4K Display, Voice Remote, Dolby Audio',
     specsTemplate:
-      'Screen Size: 55 inches\nResolution: 4K Ultra HD (3840 × 2160)\nPanel Type: QLED / LED\nAudio Output: 20W Dolby Audio',
-    warrantyDefault: '2 Years Brand Warranty',
+      'Screen Size: 55 inches\nResolution: 4K Ultra HD (3840 × 2160)\nPanel Type: LED / Unbreakable Glass\nAudio Output: 20W Dolby Audio',
+    warrantyDefault: '2 Years Official Warranty',
     defaultImage: '/images/products/tv-qled-55.jpg',
     imagePresets: [
       { label: '55" QLED TV', url: '/images/products/tv-qled-55.jpg' },
@@ -138,15 +138,15 @@ const CATEGORY_PRESETS: Record<
     label: 'Cooler',
     formTitle: 'Add New Air Cooler',
     submitLabel: 'Save Cooler',
-    namePlaceholder: 'e.g. Symphony 75L Sumo XL Desert Cooler',
-    brandPlaceholder: 'e.g. Symphony, Bajaj, Crompton, Voltas',
-    modelPlaceholder: 'e.g. SUMO-75XL',
+    namePlaceholder: 'e.g. 75L Heavy-Duty Desert Cooler',
+    brandPlaceholder: 'e.g. AN',
+    modelPlaceholder: 'e.g. ANC-75',
     pricePlaceholder: '14990',
     mrpPlaceholder: '19990',
     highlightsPlaceholder: 'e.g. 75L Tank, Honeycomb Pads, Inverter Compatible, Auto Swing',
     specsTemplate:
       'Tank Capacity: 75 Litres\nCooling Media: 3-Side Honeycomb Pads\nRoom Coverage: Up to 400 sq. ft.\nPower Consumption: 190W (Inverter Compatible)',
-    warrantyDefault: '1 Year Brand Warranty',
+    warrantyDefault: '1 Year Official Warranty',
     defaultImage: '/images/products/cooler-desert-75l.jpg',
     imagePresets: [
       { label: '75L Desert Cooler', url: '/images/products/cooler-desert-75l.jpg' },
@@ -445,7 +445,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `an-showroom-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `an-electronic-bookings-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -740,11 +740,11 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
             <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-900 text-white pl-1.5 pr-2.5 sm:pr-3 py-1.5 text-[11px] sm:text-xs font-bold min-w-0">
               <img
                 src="/images/an-logo.png"
-                alt="AN Showroom"
+                alt="AN Electronic"
                 className="w-6 h-6 rounded-lg bg-white p-0.5 object-contain shrink-0"
               />
               <KeyRound className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="truncate">AN Staff Portal</span>
+              <span className="truncate">AN Electronic Portal</span>
             </div>
             <button
               type="button"
@@ -873,7 +873,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
             </button>
             <div className="min-w-0">
               <h1 className="font-display text-sm sm:text-lg font-extrabold truncate">
-                {data?.config.showroomName || 'AN Showroom'} — Portal
+                {data?.config.showroomName || 'AN Electronic'} — Portal
               </h1>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                 Bookings, Catalog &amp; Settings •{' '}
@@ -1085,7 +1085,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
 
                       <a
                         href={`https://wa.me/91${b.phone}?text=${encodeURIComponent(
-                          `Hello ${b.customerName}, thank you for booking ${b.productName} (${b.bookingRef}) at AN Showroom. How may we help you today?`
+                          `Hello ${b.customerName}, thank you for booking ${b.productName} (${b.bookingRef}) at AN Electronic. How may we help you today?`
                         )}`}
                         target="_blank"
                         rel="noreferrer"

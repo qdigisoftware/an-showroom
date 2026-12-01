@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "AN Showroom — TV & Air Coolers",
-  "short_name": "AN Showroom",
+  "name": "AN Electronic — TV & Air Coolers",
+  "short_name": "AN Electronic",
   "description": "Browse TVs and Air Coolers with Cash Only showroom prices (No EMI) and book your free in-store demo.",
   "start_url": "/?source=pwa",
   "scope": "/",

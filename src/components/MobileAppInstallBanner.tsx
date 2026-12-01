@@ -90,14 +90,14 @@ export function MobileAppInstallBanner() {
           <div className="w-8 h-8 rounded-lg bg-white p-1 shrink-0 flex items-center justify-center shadow-xs">
             <img
               src="/images/an-logo.png"
-              alt="AN Showroom App"
+              alt="AN Electronic App"
               className="w-full h-full object-contain"
             />
           </div>
           <div className="min-w-0">
             <div className="text-xs font-bold leading-tight truncate flex items-center gap-1">
               <Smartphone className="w-3.5 h-3.5 text-blue-200 shrink-0" />
-              <span>AN Showroom App</span>
+              <span>AN Electronic App</span>
             </div>
             <p className="text-[10px] text-blue-100 truncate">
               {iosEligible && !deferredPrompt
@@ -133,7 +133,7 @@ export function MobileAppInstallBanner() {
           <Share className="w-4 h-4 shrink-0 text-white" />
           <span>
             Tap <strong>Share</strong> in Safari, then choose <strong>Add to Home Screen</strong> to
-            launch AN Showroom in full App mode.
+            launch AN Electronic in full App mode.
           </span>
         </div>
       )}

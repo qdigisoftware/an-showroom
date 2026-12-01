@@ -140,7 +140,7 @@ export async function createBooking(payload: CreateBookingPayload): Promise<Book
       productName: matchedProduct
         ? matchedProduct.name
         : payload.customInterestLabel?.trim() || 'General Showroom Visit / Package Inquiry',
-      productBrand: matchedProduct ? matchedProduct.brand : 'Multi-Brand',
+      productBrand: matchedProduct ? matchedProduct.brand : 'AN Electronic',
       productModel: matchedProduct ? matchedProduct.modelCode : 'IN-STORE',
       productCategory: matchedProduct ? matchedProduct.category : 'general',
       productPrice: matchedProduct ? matchedProduct.showroomPrice : null,
