@@ -75,6 +75,153 @@ const CATEGORIES: Array<{ id: Exclude<CategoryId, 'all'>; label: string }> = [
   { id: 'cooler', label: 'Cooler' },
 ];
 
+const COOLER_SPEC_FIELDS: Array<{
+  key: string;
+  number: number;
+  label: string;
+  placeholder: string;
+  suggestions?: string[];
+}> = [
+  { key: 'Tank Capacity', number: 1, label: 'Tank Capacity', placeholder: 'e.g. 75 Litres' },
+  { key: 'Blade Size', number: 2, label: 'Blade Size', placeholder: 'e.g. 18 Inch Fan Blade' },
+  {
+    key: 'Fan Motor',
+    number: 3,
+    label: 'Fan Motor',
+    placeholder: 'e.g. Heavy Duty Copper Motor',
+  },
+  {
+    key: 'Water Pump',
+    number: 4,
+    label: 'Water Pump',
+    placeholder: 'e.g. Submersible Pump',
+  },
+  {
+    key: 'Noise',
+    number: 5,
+    label: 'Noise',
+    placeholder: 'e.g. Low Noise',
+    suggestions: ['Low Noise', 'Ultra Quiet', 'Standard'],
+  },
+  {
+    key: 'Auto Swing',
+    number: 6,
+    label: 'Auto Swing',
+    placeholder: 'e.g. Yes (4-Way Swing)',
+    suggestions: ['Yes (4-Way Auto Swing)', 'Yes', 'No'],
+  },
+  {
+    key: 'Ice Chamber',
+    number: 7,
+    label: 'Ice Chamber',
+    placeholder: 'e.g. Yes (Top Ice Chamber)',
+    suggestions: ['Yes', 'Yes (Top Ice Chamber)', 'No'],
+  },
+  {
+    key: 'Honeycomb',
+    number: 8,
+    label: 'Honeycomb',
+    placeholder: 'e.g. 3-Side Honeycomb Pads',
+    suggestions: ['3-Side Honeycomb Pads', 'Yes (Honeycomb Pads)', 'Wood Wool'],
+  },
+  {
+    key: 'Speed',
+    number: 9,
+    label: 'Speed',
+    placeholder: 'e.g. 3-Speed Control',
+    suggestions: ['3-Speed Control', 'Variable Speed'],
+  },
+  {
+    key: 'Inverter Compatible',
+    number: 10,
+    label: 'Inverter Compatible',
+    placeholder: 'e.g. Yes',
+    suggestions: ['Yes', 'No'],
+  },
+  {
+    key: 'Water Level Indicator',
+    number: 11,
+    label: 'Water Level Indicator',
+    placeholder: 'e.g. Yes',
+    suggestions: ['Yes', 'No'],
+  },
+  {
+    key: 'Glass Top',
+    number: 12,
+    label: 'Glass Top',
+    placeholder: 'e.g. Yes (Toughened Glass Top)',
+    suggestions: ['Yes', 'Yes (Toughened Glass Top)', 'No'],
+  },
+  {
+    key: 'Power & Weight',
+    number: 13,
+    label: 'Power & Weight',
+    placeholder: 'e.g. 190W • 16 kg',
+  },
+  {
+    key: 'Wheels',
+    number: 14,
+    label: 'Wheels',
+    placeholder: 'e.g. Heavy-Duty Castor Wheels',
+    suggestions: ['Yes (4 Castor Wheels)', 'Lockable Castor Wheels', 'No'],
+  },
+];
+
+const COOLER_KEY_ALIASES: Record<string, string> = {
+  'tank capcity': 'Tank Capacity',
+  'tank capacity': 'Tank Capacity',
+  'blade size': 'Blade Size',
+  'fan motor': 'Fan Motor',
+  'water pump': 'Water Pump',
+  noise: 'Noise',
+  'noise level': 'Noise',
+  'auto swing': 'Auto Swing',
+  'ice chamber': 'Ice Chamber',
+  'ice compartment': 'Ice Chamber',
+  honeycom: 'Honeycomb',
+  honeycomb: 'Honeycomb',
+  'cooling media': 'Honeycomb',
+  speed: 'Speed',
+  'inverter compitible': 'Inverter Compatible',
+  'inverter compatible': 'Inverter Compatible',
+  'water level indidicator': 'Water Level Indicator',
+  'water level indicator': 'Water Level Indicator',
+  'glass top': 'Glass Top',
+  'power weight': 'Power & Weight',
+  'power & weight': 'Power & Weight',
+  'power consumption': 'Power & Weight',
+  wheels: 'Wheels',
+  mobility: 'Wheels',
+};
+
+function emptyCoolerSpecs(): Record<string, string> {
+  return Object.fromEntries(COOLER_SPEC_FIELDS.map((field) => [field.key, '']));
+}
+
+function extractCoolerSpecsFromRecord(fullSpecs: Record<string, string>): {
+  coolerSpecs: Record<string, string>;
+  extraSpecsText: string;
+} {
+  const coolerSpecs = emptyCoolerSpecs();
+  const extraLines: string[] = [];
+
+  for (const [rawKey, rawVal] of Object.entries(fullSpecs)) {
+    const val = String(rawVal ?? '').trim();
+    if (!val) continue;
+    const mappedKey = COOLER_KEY_ALIASES[rawKey.trim().toLowerCase()];
+    if (mappedKey && !coolerSpecs[mappedKey]) {
+      coolerSpecs[mappedKey] = val;
+    } else {
+      extraLines.push(`${rawKey}: ${val}`);
+    }
+  }
+
+  return {
+    coolerSpecs,
+    extraSpecsText: extraLines.join('\n'),
+  };
+}
+
 interface ProductDraft {
   id?: string;
   name: string;
@@ -88,6 +235,7 @@ interface ProductDraft {
   shortDescription: string;
   highlightsText: string;
   specsText: string;
+  coolerSpecs: Record<string, string>;
   warranty: string;
   badge: string;
   emiStartsAt: string;
@@ -100,6 +248,7 @@ const CATEGORY_PRESETS: Record<
   Exclude<CategoryId, 'all'>,
   {
     label: string;
+    nameLabel: string;
     formTitle: string;
     submitLabel: string;
     namePlaceholder: string;
@@ -116,6 +265,7 @@ const CATEGORY_PRESETS: Record<
 > = {
   tv: {
     label: 'TV',
+    nameLabel: 'TV Name *',
     formTitle: 'Add New TV',
     submitLabel: 'Save TV',
     namePlaceholder: 'e.g. 55" WEBOS 4K Smart TV',
@@ -136,16 +286,16 @@ const CATEGORY_PRESETS: Record<
   },
   cooler: {
     label: 'Cooler',
+    nameLabel: 'Model Name *',
     formTitle: 'Add New Air Cooler',
     submitLabel: 'Save Cooler',
-    namePlaceholder: 'e.g. 75L Heavy-Duty Desert Cooler',
+    namePlaceholder: 'e.g. AN-75L Heavy Duty Air Cooler',
     brandPlaceholder: 'e.g. AN',
     modelPlaceholder: 'e.g. ANC-75',
     pricePlaceholder: '14990',
     mrpPlaceholder: '19990',
     highlightsPlaceholder: 'e.g. 75L Tank, Honeycomb Pads, Inverter Compatible, Auto Swing',
-    specsTemplate:
-      'Tank Capacity: 75 Litres\nCooling Media: 3-Side Honeycomb Pads\nRoom Coverage: Up to 400 sq. ft.\nPower Consumption: 190W (Inverter Compatible)',
+    specsTemplate: '',
     warrantyDefault: '1 Year Official Warranty',
     defaultImage: '/images/products/cooler-desert-75l.jpg',
     imagePresets: [
@@ -160,7 +310,7 @@ function emptyDraft(category: Exclude<CategoryId, 'all'> = 'tv'): ProductDraft {
   const preset = CATEGORY_PRESETS[category];
   return {
     name: '',
-    brand: '',
+    brand: category === 'cooler' ? 'AN' : '',
     modelCode: '',
     category,
     galleryImages: [preset.defaultImage],
@@ -170,6 +320,7 @@ function emptyDraft(category: Exclude<CategoryId, 'all'> = 'tv'): ProductDraft {
     shortDescription: '',
     highlightsText: '',
     specsText: preset.specsTemplate,
+    coolerSpecs: emptyCoolerSpecs(),
     warranty: preset.warrantyDefault,
     badge: '',
     emiStartsAt: '',
@@ -180,6 +331,7 @@ function emptyDraft(category: Exclude<CategoryId, 'all'> = 'tv'): ProductDraft {
 }
 
 function productToDraft(p: Product): ProductDraft {
+  const { coolerSpecs, extraSpecsText } = extractCoolerSpecsFromRecord(p.fullSpecs);
   return {
     id: p.id,
     name: p.name,
@@ -192,9 +344,13 @@ function productToDraft(p: Product): ProductDraft {
     showroomPrice: String(p.showroomPrice),
     shortDescription: p.shortDescription,
     highlightsText: p.highlights.join(', '),
-    specsText: Object.entries(p.fullSpecs)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join('\n'),
+    specsText:
+      p.category === 'cooler'
+        ? extraSpecsText
+        : Object.entries(p.fullSpecs)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join('\n'),
+    coolerSpecs,
     warranty: p.warranty,
     badge: p.badge || '',
     emiStartsAt: p.emiStartsAt ? String(p.emiStartsAt) : '',
@@ -635,18 +791,49 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
     }
 
     const fullSpecs: Record<string, string> = {};
+    if (editingDraft.category === 'cooler') {
+      for (const field of COOLER_SPEC_FIELDS) {
+        const val = (editingDraft.coolerSpecs[field.key] || '').trim();
+        if (val) fullSpecs[field.key] = val;
+      }
+    }
     for (const line of editingDraft.specsText.split('\n')) {
       const idx = line.indexOf(':');
       if (idx > 0) {
         const k = line.slice(0, idx).trim();
         const v = line.slice(idx + 1).trim();
-        if (k && v) fullSpecs[k] = v;
+        if (k && v && !fullSpecs[k]) fullSpecs[k] = v;
       }
     }
 
+    const specSummaryValues =
+      editingDraft.category === 'cooler'
+        ? COOLER_SPEC_FIELDS.map((field) => {
+            const val = (editingDraft.coolerSpecs[field.key] || '').trim();
+            if (!val) return '';
+            if (/^yes\b/i.test(val)) return field.label;
+            if (/^no\b/i.test(val)) return '';
+            return `${field.label}: ${val}`;
+          }).filter(Boolean)
+        : [];
+
+    const parsedHighlights = editingDraft.highlightsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const highlights =
+      parsedHighlights.length > 0 ? parsedHighlights : specSummaryValues.slice(0, 4);
+
+    const trimmedDesc = editingDraft.shortDescription.trim();
+    const shortDescription =
+      trimmedDesc ||
+      (specSummaryValues.length > 0
+        ? specSummaryValues.slice(0, 6).join(' • ')
+        : `${editingDraft.name.trim()} Air Cooler — Cash Only at AN Electronic`);
+
     const payload = {
       name: editingDraft.name.trim(),
-      brand: editingDraft.brand.trim(),
+      brand: editingDraft.brand.trim() || 'AN',
       modelCode: editingDraft.modelCode.trim() || 'SHOWROOM',
       category: editingDraft.category,
       imageUrl: cleanImages[0],
@@ -654,13 +841,10 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
       videoUrl: editingDraft.videoUrl.trim() || undefined,
       mrp: mrp >= showroomPrice ? mrp : showroomPrice,
       showroomPrice,
-      shortDescription: editingDraft.shortDescription.trim(),
-      highlights: editingDraft.highlightsText
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      shortDescription,
+      highlights,
       fullSpecs,
-      warranty: editingDraft.warranty.trim() || '1 Year Brand Warranty',
+      warranty: editingDraft.warranty.trim() || '1 Year Official Warranty',
       badge: editingDraft.badge.trim() || undefined,
       emiStartsAt: editingDraft.emiStartsAt
         ? Number(editingDraft.emiStartsAt)
@@ -1186,7 +1370,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {preset.label} Name *
+                      {preset.nameLabel}
                     </label>
                     <input
                       required
@@ -1199,10 +1383,10 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Brand *
+                      {editingDraft.category === 'cooler' ? 'Series / Brand' : 'Brand *'}
                     </label>
                     <input
-                      required
+                      required={editingDraft.category !== 'cooler'}
                       value={editingDraft.brand}
                       onChange={(e) => setEditingDraft({ ...editingDraft, brand: e.target.value })}
                       placeholder={preset.brandPlaceholder}
@@ -1233,6 +1417,10 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                         setEditingDraft({
                           ...editingDraft,
                           category: nextCat,
+                          brand:
+                            nextCat === 'cooler' && !editingDraft.brand
+                              ? 'AN'
+                              : editingDraft.brand,
                           galleryImages: isUsingOldDefaultImage
                             ? [nextPreset.defaultImage]
                             : editingDraft.galleryImages,
@@ -1684,18 +1872,102 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                   })()}
                 </div>
 
+                {/* Dedicated 14-Point Cooler Details Form */}
+                {editingDraft.category === 'cooler' ? (
+                  <div className="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-teal-900 flex items-center gap-1.5">
+                          <Wind className="w-4 h-4 text-teal-700" />
+                          <span>Cooler Specifications (14 Details)</span>
+                        </h4>
+                        <p className="text-[11px] text-teal-800/80">
+                          Fill model specs below — saved automatically to product Full Specs &amp; Comparison.
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-white border border-teal-200 px-2.5 py-0.5 text-[11px] font-bold text-teal-800">
+                        {
+                          COOLER_SPEC_FIELDS.filter((f) =>
+                            Boolean((editingDraft.coolerSpecs[f.key] || '').trim())
+                          ).length
+                        }
+                        /14 filled
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {COOLER_SPEC_FIELDS.map((field) => {
+                        const listId = field.suggestions
+                          ? `cooler-spec-${field.number}`
+                          : undefined;
+                        return (
+                          <div key={field.key}>
+                            <label className="block text-xs font-semibold text-slate-800 mb-1">
+                              {field.number}. {field.label}
+                            </label>
+                            <input
+                              type="text"
+                              list={listId}
+                              value={editingDraft.coolerSpecs[field.key] || ''}
+                              onChange={(e) =>
+                                setEditingDraft({
+                                  ...editingDraft,
+                                  coolerSpecs: {
+                                    ...editingDraft.coolerSpecs,
+                                    [field.key]: e.target.value,
+                                  },
+                                })
+                              }
+                              placeholder={field.placeholder}
+                              className="w-full rounded-xl border border-teal-200 bg-white px-3 py-2 text-[15px] sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                            />
+                            {field.suggestions && listId && (
+                              <datalist id={listId}>
+                                {field.suggestions.map((opt) => (
+                                  <option key={opt} value={opt} />
+                                ))}
+                              </datalist>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Extra Cooler Specs (Optional — "Key: Value" per line)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={editingDraft.specsText}
+                        onChange={(e) =>
+                          setEditingDraft({ ...editingDraft, specsText: e.target.value })
+                        }
+                        placeholder="Optional: e.g. Air Throw: 45 ft"
+                        className="w-full rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Card Box Description (Shown directly on Product Card) *
+                    {editingDraft.category === 'cooler'
+                      ? 'Card Box Description (Optional — auto-built from specs if empty)'
+                      : 'Card Box Description (Shown directly on Product Card) *'}
                   </label>
                   <textarea
-                    required
+                    required={editingDraft.category !== 'cooler'}
                     rows={2}
                     value={editingDraft.shortDescription}
                     onChange={(e) =>
                       setEditingDraft({ ...editingDraft, shortDescription: e.target.value })
                     }
-                    placeholder="Crisp summary shown to customer inside the card box..."
+                    placeholder={
+                      editingDraft.category === 'cooler'
+                        ? 'Optional: crisp summary (auto-generated from the 14 Cooler Specs if left empty)'
+                        : 'Crisp summary shown to customer inside the card box...'
+                    }
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
@@ -1703,7 +1975,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                 <div className="grid sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Highlights (comma separated, up to 4 chips)
+                      Highlights (comma separated, up to 4 chips{editingDraft.category === 'cooler' ? ' — optional' : ''})
                     </label>
                     <input
                       value={editingDraft.highlightsText}
@@ -1739,19 +2011,21 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Full Technical Specs (One per line as "Key: Value")
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={editingDraft.specsText}
-                    onChange={(e) =>
-                      setEditingDraft({ ...editingDraft, specsText: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
-                  />
-                </div>
+                {editingDraft.category !== 'cooler' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Full Technical Specs (One per line as "Key: Value")
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={editingDraft.specsText}
+                      onChange={(e) =>
+                        setEditingDraft({ ...editingDraft, specsText: e.target.value })
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
+                    />
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <div className="flex flex-wrap gap-4 text-xs sm:text-sm">

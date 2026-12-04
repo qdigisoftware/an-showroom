@@ -1,4 +1,4 @@
-const CACHE_NAME = 'an-electronic-xmas-v15';
+const CACHE_NAME = 'an-electronic-xmas-v16';
 const APP_SHELL = [
   '/',
   '/index.html',
