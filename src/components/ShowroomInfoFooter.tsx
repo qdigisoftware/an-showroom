@@ -9,6 +9,7 @@ import {
   Store,
 } from 'lucide-react';
 import type { PublicShowroomConfig } from '../types/showroom';
+import { ChristmasBellSvg, ChristmasTreeSvg } from './ChristmasDecor';
 
 interface ShowroomInfoFooterProps {
   config: PublicShowroomConfig;
@@ -20,10 +21,13 @@ export function ShowroomInfoFooter({ config }: ShowroomInfoFooterProps) {
   )}`;
 
   return (
-    <footer id="showroom-info" className="bg-slate-950 text-slate-300 border-t border-slate-800 no-print">
+    <footer
+      id="showroom-info"
+      className="bg-gradient-to-b from-[#07221A] to-[#041510] text-emerald-50/85 border-t-4 border-[#B91C1C] no-print"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-24 lg:py-12">
         {/* Trust Pillars */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10 border-b border-slate-800">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-10 border-b border-emerald-800/60">
           {[
             {
               icon: Banknote,
@@ -50,11 +54,11 @@ export function ShowroomInfoFooter({ config }: ShowroomInfoFooterProps) {
             return (
               <div
                 key={pillar.title}
-                className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-1.5"
+                className="rounded-2xl bg-[#0D3127]/90 border border-emerald-700/50 p-4 space-y-1.5"
               >
-                <Icon className="w-5 h-5 text-blue-400" />
+                <Icon className="w-5 h-5 text-amber-400" />
                 <h3 className="font-display font-bold text-white text-sm">{pillar.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{pillar.desc}</p>
+                <p className="text-xs text-emerald-100/75 leading-relaxed">{pillar.desc}</p>
               </div>
             );
           })}
@@ -69,10 +73,12 @@ export function ShowroomInfoFooter({ config }: ShowroomInfoFooterProps) {
                 className="w-11 h-11 rounded-xl bg-white p-1.5 object-contain shadow-sm shrink-0"
               />
               <div>
-                <div className="font-display font-extrabold text-lg text-white">
-                  {config.showroomName}
+                <div className="font-display font-extrabold text-lg text-white flex items-center gap-2">
+                  <span>{config.showroomName}</span>
+                  <ChristmasTreeSvg className="w-5 h-5 shrink-0" />
+                  <ChristmasBellSvg className="w-5 h-5 shrink-0" />
                 </div>
-                <div className="text-xs text-slate-400">{config.tagline}</div>
+                <div className="text-xs text-amber-200/80">{config.tagline}</div>
               </div>
             </div>
             <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md">

@@ -118,7 +118,7 @@ export function CompareModal({ isOpen, items, onClose, onBookProduct }: CompareM
                         onClose();
                         onBookProduct(item);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-3 py-2.5 text-xs font-bold cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#991B1B] hover:to-[#7F1D1D] text-white px-3 py-2.5 text-xs font-bold cursor-pointer"
                     >
                       <CalendarCheck className="w-4 h-4" />
                       <span>Book This Model</span>

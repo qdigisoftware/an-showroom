@@ -829,7 +829,7 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded-xl bg-slate-900 hover:bg-blue-600 disabled:bg-slate-400 text-white py-3 text-sm font-bold transition-colors cursor-pointer"
+              className="w-full rounded-xl bg-gradient-to-r from-[#0B3B2E] to-[#B91C1C] hover:opacity-95 disabled:bg-slate-400 text-white py-3 text-sm font-bold transition-opacity cursor-pointer"
             >
               {authSubmitting ? 'Signing In...' : 'Unlock Showroom Dashboard'}
             </button>
@@ -852,14 +852,14 @@ export function AdminPortal({ onExit, onCatalogUpdated }: AdminPortalProps) {
   });
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-20">
+    <div className="min-h-screen bg-[#FFFDF9] pb-20">
       {toast && (
-        <div className="fixed top-20 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border border-slate-700 text-center sm:text-left">
+        <div className="fixed top-20 left-4 right-4 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-xl bg-[#0B2B22] text-white px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl border border-amber-400/50 text-center sm:text-left">
           {toast}
         </div>
       )}
 
-      <div className="bg-slate-900 text-white border-b border-slate-800">
+      <div className="bg-gradient-to-r from-[#06231B] via-[#0B3B2E] to-[#4C0D16] text-white border-b-2 border-[#B91C1C]">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button

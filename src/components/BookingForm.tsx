@@ -491,7 +491,7 @@ export function BookingForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-5 py-3.5 text-sm sm:text-base font-bold shadow-md transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#991B1B] hover:to-[#7F1D1D] disabled:bg-rose-400 text-white px-5 py-3.5 text-sm sm:text-base font-bold shadow-md transition-colors cursor-pointer"
         >
           <CalendarCheck className="w-5 h-5" />
           <span>{submitting ? copy.submitting : copy.submitBooking}</span>

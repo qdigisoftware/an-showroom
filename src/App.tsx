@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  CalendarCheck,
   LayoutGrid,
   Search,
   ShieldCheck,
@@ -21,6 +20,11 @@ import { BookingForm } from './components/BookingForm';
 import { BookingModal } from './components/BookingModal';
 import { CompareBar } from './components/CompareBar';
 import { CompareModal } from './components/CompareModal';
+import {
+  ChristmasBellSvg,
+  ChristmasSnowOverlay,
+  ChristmasTreeSvg,
+} from './components/ChristmasDecor';
 import { MobileAppInstallBanner } from './components/MobileAppInstallBanner';
 import { ShowroomInfoFooter } from './components/ShowroomInfoFooter';
 import { MobileBottomBar } from './components/MobileBottomBar';
@@ -213,7 +217,9 @@ export function App() {
   const copy = UI_COPY[lang];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FFFDF9] text-slate-900 relative">
+      {!isStaffRoute && <ChristmasSnowOverlay />}
+
       <Navbar
         config={config}
         lang={lang}
@@ -248,16 +254,18 @@ export function App() {
             <section id="catalog" className="max-w-7xl mx-auto px-2.5 sm:px-6 py-6 sm:py-12">
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-blue-800">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-[#991B1B]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#065F46]" />
                     <span>{copy.noPaymentPill}</span>
                   </span>
-                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">
-                    TV & Cooler Showcase
+                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#0B2B22] mt-1.5 sm:mt-2 flex items-center gap-2">
+                    <ChristmasTreeSvg className="w-6 h-6 sm:w-8 sm:h-8 shrink-0" />
+                    <span>TV &amp; Cooler Showcase</span>
+                    <ChristmasBellSvg className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                    Compare clear photos, descriptions & live showroom prices inside each card box, then click{' '}
-                    <strong className="text-slate-900">Book Now</strong>.
+                    Compare clear photos, descriptions &amp; live showroom prices inside each card box, then click{' '}
+                    <strong className="text-[#991B1B]">Book Now</strong>.
                   </p>
                 </div>
 
@@ -269,7 +277,7 @@ export function App() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={copy.searchPlaceholder}
-                    className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-8 py-2.5 text-[16px] sm:text-sm text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-xl border border-red-200/90 bg-white pl-10 pr-8 py-2.5 text-[16px] sm:text-sm text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#B91C1C]"
                   />
                   {searchQuery && (
                     <button
@@ -299,19 +307,19 @@ export function App() {
                       }}
                       className={`inline-flex items-center gap-2 rounded-xl px-4 min-h-[42px] py-2 text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                         active
-                          ? 'bg-slate-900 text-white shadow-sm'
-                          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#0B3B2E] text-white shadow-sm'
+                          : 'bg-white text-slate-700 border border-red-100 hover:bg-red-50/50'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 ${active ? 'text-blue-400' : 'text-slate-500'}`} />
+                      <Icon className={`w-4 h-4 ${active ? 'text-amber-300' : 'text-[#065F46]'}`} />
                       <span>{CATEGORY_LABELS[cat.id][lang]}</span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Brand, Budget & Sort Sub-bar */}
-              <div className="mt-2.5 sm:mt-4 rounded-2xl bg-white border border-slate-200 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 shadow-xs">
+              {/* Series, Budget & Sort Sub-bar */}
+              <div className="mt-2.5 sm:mt-4 rounded-2xl bg-white border border-red-100/90 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 shadow-xs">
                 <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 mr-1 shrink-0">
                     <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -322,8 +330,8 @@ export function App() {
                     onClick={() => setActiveBrand('all')}
                     className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                       activeBrand === 'all'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-[#B91C1C] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-red-50'
                     }`}
                   >
                     All
@@ -335,8 +343,8 @@ export function App() {
                       onClick={() => setActiveBrand(brand)}
                       className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                         activeBrand === brand
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          ? 'bg-[#B91C1C] text-white'
+                          : 'bg-slate-100 text-slate-700 hover:bg-red-50'
                       }`}
                     >
                       {brand}
@@ -445,21 +453,22 @@ export function App() {
             {/* Dedicated On-Page Book Form Section */}
             <section
               id="booking-form"
-              className="bg-gradient-to-b from-slate-100 to-white border-t border-slate-200 py-8 sm:py-16"
+              className="bg-gradient-to-b from-[#FEF2F2]/75 via-[#FFFBF5] to-white border-t border-red-100 py-8 sm:py-16"
             >
               <div className="max-w-4xl mx-auto px-3.5 sm:px-6">
                 <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-bold">
-                    <CalendarCheck className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 border border-red-200 text-[#991B1B] px-3 py-1 text-xs font-bold">
+                    <ChristmasBellSvg className="w-4 h-4 shrink-0" />
                     <span>Showroom Book Form • Cash Only (No EMI)</span>
                   </span>
-                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-slate-900 mt-2.5 sm:mt-3">
-                    {copy.bookingSectionTitle}
+                  <h2 className="font-display text-xl sm:text-3xl font-extrabold text-[#0B2B22] mt-2.5 sm:mt-3 flex items-center justify-center gap-2">
+                    <ChristmasTreeSvg className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+                    <span>{copy.bookingSectionTitle}</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1.5 sm:mt-2">{copy.bookingSectionDesc}</p>
                 </div>
 
-                <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200 shadow-xl p-4 sm:p-8">
+                <div className="rounded-2xl sm:rounded-3xl bg-white border border-red-200/80 shadow-xl p-4 sm:p-8">
                   <BookingForm
                     config={config}
                     products={products}

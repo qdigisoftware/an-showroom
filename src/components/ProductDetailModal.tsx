@@ -211,7 +211,7 @@ export function ProductDetailModal({
                   onClose();
                   onBookProduct(product);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#991B1B] hover:to-[#7F1D1D] text-white px-5 py-3 text-sm font-bold shadow-sm transition-colors cursor-pointer"
               >
                 <CalendarCheck className="w-4 h-4" />
                 <span>Book This Model (Free)</span>
@@ -225,7 +225,7 @@ export function ProductDetailModal({
               <div className="grid sm:grid-cols-2 gap-1.5">
                 {product.highlights.map((h) => (
                   <div key={h} className="flex items-center gap-2 text-xs sm:text-sm text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
                     <span>{h}</span>
                   </div>
                 ))}
@@ -256,7 +256,7 @@ export function ProductDetailModal({
         </div>
 
         {/* Sticky Mobile App Bottom CTA Bar */}
-        <div className="sm:hidden sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="sm:hidden sticky bottom-0 z-20 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-red-100 px-4 py-3 flex items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">
               Cash Only (No EMI)
@@ -272,7 +272,7 @@ export function ProductDetailModal({
               onClose();
               onBookProduct(product);
             }}
-            className="flex-1 max-w-[200px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white min-h-[44px] px-4 py-2.5 text-sm font-bold shadow-sm cursor-pointer"
+            className="flex-1 max-w-[200px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#B91C1C] to-[#991B1B] hover:from-[#991B1B] hover:to-[#7F1D1D] text-white min-h-[44px] px-4 py-2.5 text-sm font-bold shadow-sm cursor-pointer"
           >
             <CalendarCheck className="w-4 h-4" />
             <span>{copy.bookNow}</span>
